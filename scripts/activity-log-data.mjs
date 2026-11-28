@@ -37,7 +37,8 @@ function parseMonth(file, content, errors) {
 
   const records = [];
   let current;
-  let tagsLineCount = 0;
+  let monthWrapperStarted = false;
+  let monthWrapperEnded = false;
   const finishRecord = () => {
     if (!current) return;
     if (current.notes.length === 0) {
@@ -45,14 +46,32 @@ function parseMonth(file, content, errors) {
     }
     records.push(current);
     current = undefined;
-    tagsLineCount = 0;
   };
 
   const body = content.slice(frontMatter[0].length);
-  for (const line of body.split(/\r?\n/)) {
+  const lines = body.split(/\r?\n/);
+  for (const [lineIndex, line] of lines.entries()) {
+    if (line === '<div className="activityLogMonth">') {
+      if (monthWrapperStarted || monthWrapperEnded || current || records.length > 0) {
+        errors.push(`${relativePath}: 月別表示用の囲み要素が不正な位置にあります`);
+      }
+      monthWrapperStarted = true;
+      continue;
+    }
+    if (line === '</div>') {
+      finishRecord();
+      if (!monthWrapperStarted || monthWrapperEnded || lines.slice(lineIndex + 1).some((laterLine) => laterLine.trim())) {
+        errors.push(`${relativePath}: 月別表示用の囲み要素が対応していません`);
+      }
+      monthWrapperEnded = true;
+      continue;
+    }
     const heading = line.match(/^## (\d{1,2})月(\d{1,2})日 \{\/\* #(\d{4}-\d{2}-\d{2}) \*\/\}$/);
     if (heading) {
       finishRecord();
+      if (!monthWrapperStarted || monthWrapperEnded) {
+        errors.push(`${relativePath}: 日付見出しが月別表示用の囲み要素の外にあります`);
+      }
       const [, monthText, dayText, date] = heading;
       const expectedDate = `${fileYear}-${fileMonth}-${dayText.padStart(2, '0')}`;
       if (Number(monthText) !== Number(fileMonth) || date !== expectedDate || !isValidDate(date)) {
@@ -63,7 +82,6 @@ function parseMonth(file, content, errors) {
         monthTitle: `${fileYear}年${Number(fileMonth)}月`,
         href: `/docs/activity-log/${fileYear}/${fileYear}-${fileMonth}#${date}`,
         notes: [],
-        tags: [],
       };
       continue;
     }
@@ -80,19 +98,12 @@ function parseMonth(file, content, errors) {
       current.notes.push(line.slice(2).trim());
       continue;
     }
-    const tags = line.match(/^\*\*Tags:\*\*\s*(.+)\s*$/);
-    if (tags) {
-      tagsLineCount += 1;
-      if (tagsLineCount > 1) errors.push(`${relativePath}: ${current.date} のタグ行が重複しています`);
-      current.tags = tags[1].split(',').map((tag) => tag.trim()).filter(Boolean);
-      if (current.tags.length === 0 || current.tags.length !== new Set(current.tags).size) {
-        errors.push(`${relativePath}: ${current.date} のタグが空または重複しています`);
-      }
-      continue;
-    }
     if (line.trim()) errors.push(`${relativePath}: ${current.date} に規定外の記法があります (${line})`);
   }
   finishRecord();
+  if (!monthWrapperStarted || !monthWrapperEnded) {
+    errors.push(`${relativePath}: 月別表示用の囲み要素がありません、または閉じられていません`);
+  }
 
   if (records.length === 0) errors.push(`${relativePath}: 活動記録がありません`);
   for (let index = 1; index < records.length; index += 1) {

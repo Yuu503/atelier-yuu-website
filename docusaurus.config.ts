@@ -147,7 +147,7 @@ const config: Config = {
         {to: '/docs/methodology', label: 'Methodology', position: 'left'},
         {to: '/docs/environment', label: 'Environment', position: 'left'},
         {
-          to: latestActivityDoc,
+          to: '/docs/activity-log',
           label: 'Activity Log',
           position: 'left',
           activeBasePath: '/docs/activity-log',

@@ -11,7 +11,15 @@ if (errors.length > 0) {
 
 const generatedDirectory = path.resolve('src/generated');
 const generatedPath = path.join(generatedDirectory, 'activity-log.ts');
+const activityLogDirectory = path.resolve('docs/activity-log');
 const latestActivityUrl = records[0]?.href ?? '/docs/activity-log';
+const activityLogMonths = monthFiles
+  .map((file) => {
+    const relative = path.relative(activityLogDirectory, file).replaceAll(path.sep, '/');
+    const [, year, month] = relative.match(/^(\d{4})\/\d{4}-(\d{2})\.md$/) ?? [];
+    return {year, month, title: `${year}年${Number(month)}月`, href: `/docs/activity-log/${year}/${year}-${month}`};
+  })
+  .sort((left, right) => right.href.localeCompare(left.href));
 const recentActivities = records.slice(0, 3).map(({date, href, notes}) => ({
   date,
   href,
@@ -20,6 +28,7 @@ const recentActivities = records.slice(0, 3).map(({date, href, notes}) => ({
 const source = [
   '// Generated from docs/activity-log. Do not edit by hand.',
   `export const latestActivityUrl = ${JSON.stringify(latestActivityUrl)};`,
+  `export const activityLogMonths = ${JSON.stringify(activityLogMonths, null, 2)} as const;`,
   `export const recentActivities = ${JSON.stringify(recentActivities, null, 2)} as const;`,
   '',
 ].join('\n');

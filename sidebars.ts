@@ -19,6 +19,7 @@ const sidebars: SidebarsConfig = {
     'methodology',
     'environment',
     'activity-log',
+    'activity-log-guidelines',
     'site-policy',
   ],
   activityLogSidebar: [
