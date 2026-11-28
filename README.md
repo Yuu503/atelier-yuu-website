@@ -1,7 +1,7 @@
 # Atelier Yuu のウェブサイト
 
 > 作成日: 2026-11-28
-> 更新日: 2026-11-28
+> 更新日: 2026-11-29
 > 作成者: Codex
 
 `https://atelier-yuu.dev/` で公開する個人サイトです。個人の考え方、方法、公開可能な活動を紹介し、自己紹介や学びの振り返りに活用します。サイトの公開範囲と各活動の分担は [`docs/site-policy.md`](docs/site-policy.md) に記載しています。
@@ -36,6 +36,7 @@ npm run build
 ## コンテンツとActivity Logの更新
 
 - `docs/`: About、Philosophy、Methodology、Environment、運営方針など
+- `docs/task-management.md`, `docs/task-management-validation.md`: タスク管理の考え方と定期実行の技術検証
 - `docs/activity-log/YYYY/YYYY-MM.md`: Activity Logの月次正本。日別の記録と `**Tags:**` 行を編集します。
 - `scripts/activity-log-data.mjs`, `scripts/prepare-activity-log.mjs`: 月次Markdownの読み込み・検証とトップページ用データの生成。
 
