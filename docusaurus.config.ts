@@ -66,6 +66,7 @@ const config: Config = {
           blogDescription: '公開できる範囲の活動を、記録がある日に記します。',
           blogSidebarTitle: 'Activity Log',
           blogSidebarCount: 'ALL',
+          postsPerPage: 20,
           sortPosts: 'descending',
           showReadingTime: false,
           feedOptions: {
