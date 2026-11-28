@@ -1,0 +1,33 @@
+.activityLog > h1 {
+  margin-top: 0;
+  margin-bottom: 1rem;
+  font-size: 1.5rem;
+}
+
+.entry {
+  margin-bottom: 0.5rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--ifm-color-emphasis-300);
+}
+
+.entryDate {
+  margin: 0 0 0.4rem;
+  font-size: 0.95rem;
+}
+
+.notes {
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.notes p {
+  margin: 0 0 0.3rem;
+}
+
+.notes p:last-child {
+  margin-bottom: 0;
+}
+
+.tags {
+  margin-top: 0.45rem;
+}
