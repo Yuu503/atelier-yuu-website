@@ -4,7 +4,7 @@
 > 更新日: 2026-11-28
 > 作成者: Codex
 
-`atelier-yuu.dev` で公開する個人開発サイトです。Docusaurus Classic の TypeScript テンプレートを使用しています。
+`https://atelier-yuu.dev/` で公開する個人サイトです。個人の考え方、方法、公開可能な活動を紹介し、自己紹介や学びの振り返りに活用します。サイトの公開範囲と各活動の分担は [`docs/site-policy.md`](docs/site-policy.md) に記載しています。
 
 ## 必要な環境
 
@@ -31,6 +31,13 @@ npm run start
 npm run build
 ```
 
-生成された静的ファイルは `build/` に出力されます。公開先の設定はこの初期セットアップの対象外です。
+生成された静的ファイルは `build/` に出力されます。`main` への変更は GitHub Actions でビルドされ、GitHub Pages に公開されます。
+
+## コンテンツ
+
+- `docs/`: About、Philosophy、Methodology、Environment、運営方針など
+- `blog/`: Activity Log。記録は任意で、記録する活動がない日には投稿しません。
+
+プロフィールや活動の事実を推測で追加せず、個人として公開可能な内容だけを掲載します。業務情報、顧客情報、機密情報、守秘義務の対象は掲載しません。
 
 このリポジトリは MIT License で提供します。
