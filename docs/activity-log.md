@@ -1,6 +1,7 @@
 ---
 title: Activity Log
 description: 個人の活動・学習・技術検証を記録し、振り返りや交流に活かすためのページ。
+displayed_sidebar: activityLogSidebar
 ---
 
 # Activity Log
