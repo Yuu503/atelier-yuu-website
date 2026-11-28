@@ -3,11 +3,7 @@ import Link from '@docusaurus/Link';
 import Layout from '@theme/Layout';
 import Heading from '@theme/Heading';
 import styles from './index.module.css';
-import activitySidebar from '~blog/default/blog-post-list-prop-default.json';
-
-const recentActivities = activitySidebar.items
-  .filter((item) => !item.unlisted)
-  .slice(0, 3);
+import {latestActivityUrl, recentActivities} from '../generated/activity-log';
 
 const destinations = [
   {title: 'About', description: '自己紹介と、いま公開できるプロフィール。', to: '/docs/about'},
@@ -60,8 +56,8 @@ export default function Home(): ReactNode {
             {recentActivities.length > 0 ? (
               <ul>
                 {recentActivities.map((item) => (
-                  <li key={item.permalink}>
-                    <time dateTime={new Date(item.date).toISOString()}>
+                  <li key={item.date}>
+                    <time dateTime={item.date}>
                       {new Intl.DateTimeFormat('ja-JP', {
                         timeZone: 'Asia/Tokyo',
                         year: 'numeric',
@@ -69,7 +65,7 @@ export default function Home(): ReactNode {
                         day: '2-digit',
                       }).format(new Date(item.date))}
                     </time>{' '}
-                    <Link to={item.permalink}>{item.title}</Link>
+                    <Link to={item.href}>{item.summary}</Link>
                   </li>
                 ))}
               </ul>
@@ -77,7 +73,7 @@ export default function Home(): ReactNode {
               <p>現在、掲載中の活動記録はありません。記録は任意で、何もない日には投稿しません。</p>
             )}
           </div>
-          <Link className="button button--outline" to="/blog">Activity Log を見る</Link>
+          <Link className="button button--outline" to={latestActivityUrl}>Activity Log を見る</Link>
         </section>
       </main>
     </Layout>

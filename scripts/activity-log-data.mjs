@@ -1,0 +1,145 @@
+import {readdir, readFile} from 'node:fs/promises';
+import path from 'node:path';
+
+const activityLogDirectory = path.resolve('docs/activity-log');
+
+function isValidDate(date) {
+  const [year, month, day] = date.split('-').map(Number);
+  const value = new Date(Date.UTC(year, month - 1, day));
+  return value.getUTCFullYear() === year
+    && value.getUTCMonth() === month - 1
+    && value.getUTCDate() === day;
+}
+
+function parseMonth(file, content, errors) {
+  const relativePath = path.relative(activityLogDirectory, file).replaceAll(path.sep, '/');
+  const match = relativePath.match(/^(\d{4})\/(\d{4})-(\d{2})\.md$/);
+  if (!match) {
+    errors.push(`${relativePath}: YYYY/YYYY-MM.md の配置にしてください`);
+    return [];
+  }
+
+  const [, directoryYear, fileYear, fileMonth] = match;
+  const title = content.match(/^title:\s*(.+)$/m)?.[1]?.trim();
+  if (directoryYear !== fileYear || !title || title !== `${fileYear}年${Number(fileMonth)}月`) {
+    errors.push(`${relativePath}: ディレクトリ名、ファイル名、title を一致させてください`);
+  }
+  if (Number(fileMonth) < 1 || Number(fileMonth) > 12) {
+    errors.push(`${relativePath}: 月は01〜12にしてください`);
+    return [];
+  }
+
+  const frontMatter = content.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n/);
+  if (!frontMatter) {
+    errors.push(`${relativePath}: front matter がありません`);
+    return [];
+  }
+
+  const records = [];
+  let current;
+  let tagsLineCount = 0;
+  const finishRecord = () => {
+    if (!current) return;
+    if (current.notes.length === 0) {
+      errors.push(`${relativePath}: ${current.date} に活動メモがありません`);
+    }
+    records.push(current);
+    current = undefined;
+    tagsLineCount = 0;
+  };
+
+  const body = content.slice(frontMatter[0].length);
+  for (const line of body.split(/\r?\n/)) {
+    const heading = line.match(/^## (\d{1,2})月(\d{1,2})日 \{\/\* #(\d{4}-\d{2}-\d{2}) \*\/\}$/);
+    if (heading) {
+      finishRecord();
+      const [, monthText, dayText, date] = heading;
+      const expectedDate = `${fileYear}-${fileMonth}-${dayText.padStart(2, '0')}`;
+      if (Number(monthText) !== Number(fileMonth) || date !== expectedDate || !isValidDate(date)) {
+        errors.push(`${relativePath}: ${date} の見出し日付・月・アンカーが一致しません`);
+      }
+      current = {
+        date,
+        monthTitle: `${fileYear}年${Number(fileMonth)}月`,
+        href: `/docs/activity-log/${fileYear}/${fileYear}-${fileMonth}#${date}`,
+        notes: [],
+        tags: [],
+      };
+      continue;
+    }
+
+    if (line.startsWith('## ')) {
+      errors.push(`${relativePath}: 日付見出しは「## M月D日 {#YYYY-MM-DD}」形式にしてください`);
+      continue;
+    }
+    if (!current) {
+      if (line.trim()) errors.push(`${relativePath}: 日付見出しより前に本文があります`);
+      continue;
+    }
+    if (line.startsWith('- ')) {
+      current.notes.push(line.slice(2).trim());
+      continue;
+    }
+    const tags = line.match(/^\*\*Tags:\*\*\s*(.+)\s*$/);
+    if (tags) {
+      tagsLineCount += 1;
+      if (tagsLineCount > 1) errors.push(`${relativePath}: ${current.date} のタグ行が重複しています`);
+      current.tags = tags[1].split(',').map((tag) => tag.trim()).filter(Boolean);
+      if (current.tags.length === 0 || current.tags.length !== new Set(current.tags).size) {
+        errors.push(`${relativePath}: ${current.date} のタグが空または重複しています`);
+      }
+      continue;
+    }
+    if (line.trim()) errors.push(`${relativePath}: ${current.date} に規定外の記法があります (${line})`);
+  }
+  finishRecord();
+
+  if (records.length === 0) errors.push(`${relativePath}: 活動記録がありません`);
+  for (let index = 1; index < records.length; index += 1) {
+    if (records[index - 1].date <= records[index].date) {
+      errors.push(`${relativePath}: 活動日は日付降順に並べてください`);
+    }
+  }
+
+  return records;
+}
+
+export async function loadActivityLog() {
+  const errors = [];
+  const records = [];
+  const monthFiles = [];
+  let yearDirectories;
+  try {
+    yearDirectories = await readdir(activityLogDirectory, {withFileTypes: true});
+  } catch (error) {
+    return {errors: [`docs/activity-log を読み込めません: ${error.message}`], records, monthFiles};
+  }
+
+  for (const yearDirectory of yearDirectories) {
+    if (!yearDirectory.isDirectory() || !/^\d{4}$/.test(yearDirectory.name)) {
+      errors.push(`${yearDirectory.name}: 4桁の年フォルダーにしてください`);
+      continue;
+    }
+    const yearPath = path.join(activityLogDirectory, yearDirectory.name);
+    for (const entry of await readdir(yearPath, {withFileTypes: true})) {
+      if (entry.name === '_category_.json' && entry.isFile()) continue;
+      if (!entry.isFile() || !/^\d{4}-\d{2}\.md$/.test(entry.name)) {
+        errors.push(`${path.relative(activityLogDirectory, path.join(yearPath, entry.name))}: YYYY-MM.md または _category_.json にしてください`);
+        continue;
+      }
+      const file = path.join(yearPath, entry.name);
+      monthFiles.push(file);
+      records.push(...parseMonth(file, await readFile(file, 'utf8'), errors));
+    }
+  }
+
+  if (monthFiles.length === 0) errors.push('活動記録の月次Markdownがありません');
+  const dates = new Set();
+  for (const record of records) {
+    if (dates.has(record.date)) errors.push(`${record.date}: 活動記録が重複しています`);
+    dates.add(record.date);
+  }
+
+  records.sort((left, right) => right.date.localeCompare(left.date));
+  return {errors, records, monthFiles};
+}

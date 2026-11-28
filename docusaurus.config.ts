@@ -1,8 +1,52 @@
+import {readdirSync} from 'node:fs';
+import path from 'node:path';
 import {themes as prismThemes} from 'prism-react-renderer';
 import type {Config} from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
 
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
+
+function findLatestActivityDoc(): string {
+  const activityLogDirectory = path.resolve('docs/activity-log');
+  const years = readdirSync(activityLogDirectory, {withFileTypes: true})
+    .filter((entry) => entry.isDirectory() && /^\d{4}$/.test(entry.name))
+    .map((entry) => entry.name)
+    .sort((left, right) => right.localeCompare(left));
+
+  for (const year of years) {
+    const month = readdirSync(path.join(activityLogDirectory, year))
+      .filter((name) => /^\d{4}-\d{2}\.md$/.test(name))
+      .map((name) => name.slice(0, 7))
+      .filter((name) => name.startsWith(`${year}-`))
+      .sort((left, right) => right.localeCompare(left))[0];
+    if (month) return `/docs/activity-log/${year}/${month}`;
+  }
+
+  throw new Error('Activity Logの月次Markdownがありません');
+}
+
+const latestActivityDoc = findLatestActivityDoc();
+const legacyActivityRoutes = [
+  ['2026-10-29', 'assistant-design-notes'],
+  ['2026-10-30', 'manual-screen-analysis'],
+  ['2026-10-31', 'mvp-version'],
+  ['2026-11-01', 'screen-picker'],
+  ['2026-11-06', 'git-submodules'],
+  ['2026-11-07', 'node-sites-mcp'],
+  ['2026-11-11', 'docusaurus-process'],
+  ['2026-11-12', 'nuget-feed'],
+  ['2026-11-14', 'fonts-and-agents'],
+  ['2026-11-15', 'github-proposals'],
+  ['2026-11-17', 'orchestration-cli-mcp'],
+  ['2026-11-18', 'codex-skills-review'],
+  ['2026-11-19', 'github-notifications-permissions'],
+].map(([date, slug]) => {
+  const [year, month, day] = date.split('-');
+  return {
+    from: `/blog/${year}/${month}/${day}/${slug}`,
+    to: `/docs/activity-log/${year}/${year}-${month}#${date}`,
+  };
+});
 
 const config: Config = {
   title: 'Atelier Yuu',
@@ -59,29 +103,29 @@ const config: Config = {
       {
         docs: {
           sidebarPath: './sidebars.ts',
-          sidebarCollapsible: false,
         },
-        blog: {
-          blogTitle: 'Activity Log',
-          blogDescription: '公開できる範囲の活動を、記録がある日に記します。',
-          blogSidebarTitle: 'Activity Log',
-          blogSidebarCount: 'ALL',
-          postsPerPage: 20,
-          sortPosts: 'descending',
-          showReadingTime: false,
-          feedOptions: {
-            type: ['rss', 'atom'],
-            xslt: true,
-          },
-          // Useful options to enforce blogging best practices
-          onInlineTags: 'warn',
-          onInlineAuthors: 'warn',
-          onUntruncatedBlogPosts: 'warn',
-        },
+        blog: false,
         theme: {
           customCss: './src/css/custom.css',
         },
       } satisfies Preset.Options,
+    ],
+  ],
+
+  plugins: [
+    [
+      '@docusaurus/plugin-client-redirects',
+      {
+        redirects: [
+          {from: '/blog', to: latestActivityDoc},
+          {from: '/blog/page/2', to: '/docs/activity-log/2026/2026-10'},
+          {from: ['/blog/archive', '/blog/tags'], to: latestActivityDoc},
+          {from: '/blog/tags/cli', to: '/docs/activity-log/2026/2026-11#2026-11-19'},
+          {from: ['/blog/tags/git-hub', '/blog/tags/github'], to: '/docs/activity-log/2026/2026-11#2026-11-19'},
+          {from: '/blog/tags/slack', to: '/docs/activity-log/2026/2026-11#2026-11-19'},
+          ...legacyActivityRoutes,
+        ],
+      },
     ],
   ],
 
@@ -102,7 +146,12 @@ const config: Config = {
         {to: '/docs/philosophy', label: 'Philosophy', position: 'left'},
         {to: '/docs/methodology', label: 'Methodology', position: 'left'},
         {to: '/docs/environment', label: 'Environment', position: 'left'},
-        {to: '/blog', label: 'Activity Log', position: 'left'},
+        {
+          to: latestActivityDoc,
+          label: 'Activity Log',
+          position: 'left',
+          activeBasePath: '/docs/activity-log',
+        },
         {
           href: 'https://github.com/Yuu503/atelier-yuu-website',
           label: 'GitHub',

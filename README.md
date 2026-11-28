@@ -33,11 +33,14 @@ npm run build
 
 生成された静的ファイルは `build/` に出力されます。`main` への変更は GitHub Actions でビルドされ、GitHub Pages に公開されます。
 
-## コンテンツ
+## コンテンツとActivity Logの更新
 
 - `docs/`: About、Philosophy、Methodology、Environment、運営方針など
-- `blog/`: Activity Log。記録は任意で、記録する活動がない日には投稿しません。
+- `docs/activity-log/YYYY/YYYY-MM.md`: Activity Logの月次正本。日別の記録と `**Tags:**` 行を編集します。
+- `scripts/activity-log-data.mjs`, `scripts/prepare-activity-log.mjs`: 月次Markdownの読み込み・検証とトップページ用データの生成。
 
 プロフィールや活動の事実を推測で追加せず、個人として公開可能な内容だけを掲載します。業務情報、顧客情報、機密情報、守秘義務の対象は掲載しません。
+
+Activity Logの書式と追加・訂正方法は [`docs/activity-log.md`](docs/activity-log.md) を参照してください。活動のない日には見出しを追加せず、情報を取得できない場合は記録を作らず実行側へ報告します。
 
 このリポジトリは MIT License で提供します。
