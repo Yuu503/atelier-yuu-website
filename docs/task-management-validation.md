@@ -1,6 +1,7 @@
 ---
 title: 定期実行と活動記録の技術検証
 description: ChatGPT の定期実行、活動情報の取得、GitHub Issues への記録を試した結果と限界。
+displayed_sidebar: researchSidebar
 ---
 
 # 定期実行と活動記録の技術検証

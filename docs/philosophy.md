@@ -1,9 +1,10 @@
 ---
 title: Philosophy
 description: Atelier Yuu で大切にする考え方。
+displayed_sidebar: philosophySidebar
 ---
 
-# Philosophy
+# 大切にする考え方
 
 > 作成日: 2026-11-28
 > 更新日: 2026-11-29

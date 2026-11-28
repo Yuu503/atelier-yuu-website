@@ -1,13 +1,17 @@
 ---
-title: 運営方針
-description: Atelier Yuu の目的、公開範囲、各活動との境界。
+title: Website Management
+description: Atelier Yuu の運営目的、公開範囲、更新方針。
+slug: /site-policy
+displayed_sidebar: policiesSidebar
 ---
 
-# 運営方針
+# サイト運営について
 
 > 作成日: 2026-11-28
 > 更新日: 2026-11-29
 > 作成者: Codex
+
+このページは、サイトの目的や公開範囲を定める運営方針です。個人情報やブラウザー上の保存情報は[Privacy Policy](./privacy-policy)と[Cookie Policy](./cookie-policy)、コンテンツの利用条件は[Terms of Use](./terms-of-use)と[Copyright & License](./copyright-license)をご覧ください。
 
 ## 目的
 
