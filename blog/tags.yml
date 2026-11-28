@@ -1,6 +1,9 @@
-Windows:
-  label: Windows
-  description: Windows に関する活動
-CSharp:
-  label: C#
-  description: C# を使った活動
+GitHub:
+  label: GitHub
+  description: GitHub に関する活動
+Slack:
+  label: Slack
+  description: Slack に関する活動
+CLI:
+  label: CLI
+  description: コマンドラインに関する活動

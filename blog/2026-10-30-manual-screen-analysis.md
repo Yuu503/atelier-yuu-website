@@ -1,12 +1,11 @@
 ---
-title: 10/30 画面分析機能を追加
+title: 画面分析と一時データ保持を実装
 date: 2026-10-30T00:00:00+09:00
-description: 画面分析の手動実行と一時データの保持範囲を、公開中の個人用AIアシスタントに追加しました。
-tags: [Windows, CSharp]
+description: 画面分析の手動実行と一時データの保持範囲を追加。
 ---
 
-個人用 AI アシスタントに、画面分析の手動実行と一時データの保持範囲を追加しました。
+画面分析の手動実行を追加。
+
+一時データの保持範囲を整理。
 
 {/* truncate */}
-
-[変更記録（GitHub）](https://github.com/Yuu503/ateliers-ai-assistant/commit/92b84e9d56455f10606144f6522712fe4fc08b37)
