@@ -26,6 +26,7 @@
 | Activity Logの記録・更新ルール | `docs/activity-log-guidelines.md` |
 | 月別の活動記録（正本） | `docs/activity-log/YYYY/YYYY-MM.md` |
 | 公開範囲とサイトの運営方針 | `docs/site-policy.md` |
+| タスク管理の考え方と技術検証 | `docs/task-management.md`、`docs/task-management-validation.md` |
 | Docusaurusの設定・画面部品・スタイル | `docusaurus.config.ts`、`sidebars.ts`、`src/` |
 | 月別記録の検証・Recent Activity等の生成 | `scripts/` と `src/generated/` |
 

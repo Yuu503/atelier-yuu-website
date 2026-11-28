@@ -17,6 +17,8 @@ const sidebars: SidebarsConfig = {
     'about',
     'philosophy',
     'methodology',
+    'task-management',
+    'task-management-validation',
     'environment',
     'activity-log',
     'activity-log-guidelines',
