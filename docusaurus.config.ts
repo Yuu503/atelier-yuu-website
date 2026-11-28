@@ -6,8 +6,7 @@ import type * as Preset from '@docusaurus/preset-classic';
 
 const config: Config = {
   title: 'Atelier Yuu',
-  tagline: '個人開発の記録',
-  favicon: 'img/favicon.ico',
+  tagline: '考え、試し、記録する。',
 
   // Future flags, see https://docusaurus.io/docs/api/docusaurus-config#future
   future: {
@@ -21,6 +20,30 @@ const config: Config = {
   baseUrl: '/',
 
   onBrokenLinks: 'throw',
+  headTags: [
+    {
+      tagName: 'link',
+      attributes: {rel: 'preconnect', href: 'https://fonts.googleapis.com'},
+    },
+    {
+      tagName: 'link',
+      attributes: {
+        rel: 'preconnect',
+        href: 'https://fonts.gstatic.com',
+        crossorigin: 'anonymous',
+      },
+    },
+    {
+      tagName: 'link',
+      attributes: {
+        rel: 'stylesheet',
+        href: 'https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&display=swap',
+      },
+    },
+  ],
+  markdown: {
+    mermaid: true,
+  },
 
   // Even if you don't use internationalization, you can use this field to set
   // useful metadata like html lang. For example, if your site is Chinese, you
@@ -36,9 +59,14 @@ const config: Config = {
       {
         docs: {
           sidebarPath: './sidebars.ts',
+          sidebarCollapsible: false,
         },
         blog: {
-          showReadingTime: true,
+          blogTitle: 'Activity Log',
+          blogDescription: '公開できる範囲の活動を、記録がある日に記します。',
+          blogSidebarTitle: '最近の活動',
+          blogSidebarCount: 5,
+          showReadingTime: false,
           feedOptions: {
             type: ['rss', 'atom'],
             xslt: true,
@@ -56,25 +84,23 @@ const config: Config = {
   ],
 
   themeConfig: {
-    // Replace with your project's social card
-    image: 'img/docusaurus-social-card.jpg',
     colorMode: {
+      defaultMode: 'light',
       respectPrefersColorScheme: true,
     },
     navbar: {
       title: 'Atelier Yuu',
-      logo: {
-        alt: 'Atelier Yuu',
-        src: 'img/logo.svg',
-      },
       items: [
         {
           type: 'docSidebar',
-          sidebarId: 'tutorialSidebar',
+          sidebarId: 'personalSidebar',
           position: 'left',
-          label: 'Tutorial',
+          label: 'About',
         },
-        {to: '/blog', label: 'Blog', position: 'left'},
+        {to: '/docs/philosophy', label: 'Philosophy', position: 'left'},
+        {to: '/docs/methodology', label: 'Methodology', position: 'left'},
+        {to: '/docs/environment', label: 'Environment', position: 'left'},
+        {to: '/blog', label: 'Activity Log', position: 'left'},
         {
           href: 'https://github.com/Yuu503/atelier-yuu-website',
           label: 'GitHub',
@@ -86,41 +112,20 @@ const config: Config = {
       style: 'dark',
       links: [
         {
-          title: 'Docs',
+          title: 'Atelier Yuu',
           items: [
             {
-              label: 'Tutorial',
-              to: '/docs/intro',
+              label: '運営方針',
+              to: '/docs/site-policy',
             },
           ],
         },
         {
-          title: 'Community',
+          title: 'Links',
           items: [
-            {
-              label: 'Stack Overflow',
-              href: 'https://stackoverflow.com/questions/tagged/docusaurus',
-            },
-            {
-              label: 'Discord',
-              href: 'https://discordapp.com/invite/docusaurus',
-            },
-            {
-              label: 'X',
-              href: 'https://x.com/docusaurus',
-            },
-          ],
-        },
-        {
-          title: 'More',
-          items: [
-            {
-              label: 'Blog',
-              to: '/blog',
-            },
             {
               label: 'GitHub',
-              href: 'https://github.com/Yuu503/atelier-yuu-website',
+              href: 'https://github.com/Yuu503',
             },
           ],
         },
@@ -130,8 +135,10 @@ const config: Config = {
     prism: {
       theme: prismThemes.github,
       darkTheme: prismThemes.dracula,
+      additionalLanguages: ['csharp', 'powershell', 'yaml', 'json', 'mermaid'],
     },
   } satisfies Preset.ThemeConfig,
+  themes: ['@docusaurus/theme-mermaid'],
 };
 
 export default config;
