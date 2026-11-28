@@ -5,7 +5,7 @@ import type * as Preset from '@docusaurus/preset-classic';
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
 
 const config: Config = {
-  title: 'Atelier Yu',
+  title: 'Atelier Yuu',
   tagline: '個人開発の記録',
   favicon: 'img/favicon.ico',
 
@@ -62,9 +62,9 @@ const config: Config = {
       respectPrefersColorScheme: true,
     },
     navbar: {
-      title: 'Atelier Yu',
+      title: 'Atelier Yuu',
       logo: {
-        alt: 'Atelier Yu',
+        alt: 'Atelier Yuu',
         src: 'img/logo.svg',
       },
       items: [
@@ -125,7 +125,7 @@ const config: Config = {
           ],
         },
       ],
-      copyright: `Copyright © ${new Date().getFullYear()} Atelier Yu. Built with Docusaurus.`,
+      copyright: `Copyright © ${new Date().getFullYear()} Atelier Yuu. Built with Docusaurus.`,
     },
     prism: {
       theme: prismThemes.github,
