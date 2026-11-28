@@ -1,0 +1,8 @@
+.monthGroup + .monthGroup {
+  margin-top: 1.25rem;
+}
+
+.monthHeading {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+}
