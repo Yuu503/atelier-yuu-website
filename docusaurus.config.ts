@@ -137,15 +137,17 @@ const config: Config = {
     navbar: {
       title: 'Atelier Yuu',
       items: [
+        {to: '/docs/overview', label: 'Overview', position: 'left'},
+        {to: '/docs/site-guide', label: 'Site Guide', position: 'left'},
         {
           type: 'docSidebar',
-          sidebarId: 'personalSidebar',
+          sidebarId: 'aboutSidebar',
           position: 'left',
           label: 'About',
         },
         {to: '/docs/philosophy', label: 'Philosophy', position: 'left'},
         {to: '/docs/methodology', label: 'Methodology', position: 'left'},
-        {to: '/docs/environment', label: 'Environment', position: 'left'},
+        {to: '/docs/research', label: 'Research', position: 'left'},
         {
           to: '/docs/activity-log',
           label: 'Activity Log',
@@ -163,12 +165,31 @@ const config: Config = {
       style: 'dark',
       links: [
         {
-          title: 'Atelier Yuu',
+          title: 'Contents',
           items: [
-            {
-              label: '運営方針',
-              to: '/docs/site-policy',
-            },
+            {label: 'Philosophy', to: '/docs/philosophy'},
+            {label: 'Methodology', to: '/docs/methodology'},
+            {label: 'Research', to: '/docs/research'},
+            {label: 'Activity Log', to: '/docs/activity-log'},
+          ],
+        },
+        {
+          title: 'Information',
+          items: [
+            {label: 'Overview', to: '/docs/overview'},
+            {label: 'About', to: '/docs/about'},
+            {label: 'Site Guide', to: '/docs/site-guide'},
+            {label: 'Contact', to: '/docs/contact'},
+          ],
+        },
+        {
+          title: 'Policies',
+          items: [
+            {label: 'Privacy Policy', to: '/docs/privacy-policy'},
+            {label: 'Cookie Policy', to: '/docs/cookie-policy'},
+            {label: 'Terms of Use', to: '/docs/terms-of-use'},
+            {label: 'Copyright & License', to: '/docs/copyright-license'},
+            {label: 'Website Management', to: '/docs/site-policy'},
           ],
         },
         {

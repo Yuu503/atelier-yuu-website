@@ -4,7 +4,7 @@
 > 更新日: 2026-11-29
 > 作成者: Codex
 
-`https://atelier-yuu.dev/` で公開する個人サイトです。個人の考え方、方法、公開可能な活動を紹介し、自己紹介や学びの振り返りに活用します。サイトの公開範囲と各活動の分担は [`docs/site-policy.md`](docs/site-policy.md) に記載しています。
+`https://atelier-yuu.dev/` で公開する個人サイトです。個人の考え方、方法、調査・実践、公開可能な活動を日本語中心で紹介し、自己紹介や学びの振り返りに活用します。サイトの概要は [`docs/overview.md`](docs/overview.md)、訪問者向けの案内は [`docs/site-guide.md`](docs/site-guide.md) を参照してください。
 
 ## 必要な環境
 
@@ -35,9 +35,11 @@ npm run build
 
 ## コンテンツとActivity Logの更新
 
-- `docs/`: About、Philosophy、Methodology、Environment、運営方針など
-- `docs/task-management.md`, `docs/task-management-validation.md`: タスク管理の考え方と定期実行の技術検証
-- `docs/activity-log/YYYY/YYYY-MM.md`: Activity Logの月次正本。日別の記録と `**Tags:**` 行を編集します。
+- `docs/about.md`, `docs/philosophy.md`, `docs/methodology.md`, `docs/research.md`: 主要コンテンツ
+- `docs/privacy-policy.md`, `docs/cookie-policy.md`, `docs/terms-of-use.md`, `docs/copyright-license.md`, `docs/site-policy.md`, `docs/contact.md`: サイト運営情報
+- `AI-INDEX.md`: AI向けコンテンツ索引
+- `docs/task-management.md`, `docs/task-management-validation.md`: Methodology・Researchに属するタスク管理の考え方と技術検証
+- `docs/activity-log/YYYY/YYYY-MM.md`: Activity Logの月次正本。記録がある日の箇条書きを編集します。
 - `scripts/activity-log-data.mjs`, `scripts/prepare-activity-log.mjs`: 月次Markdownの読み込み・検証とトップページ用データの生成。
 
 プロフィールや活動の事実を推測で追加せず、個人として公開可能な内容だけを掲載します。業務情報、顧客情報、機密情報、守秘義務の対象は掲載しません。

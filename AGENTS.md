@@ -1,7 +1,7 @@
 # リポジトリ共通ルール
 
 > 作成日: 2026-11-28
-> 更新日: 2026-11-28
+> 更新日: 2026-11-29
 > 作成者: Codex
 
 このファイルは、本リポジトリで作業する人間と AI エージェントに適用します。利用者の明示的な指示、`D:/yuu-hub/AGENTS.md` の共通運用規約、公開範囲と秘密情報の取り扱いを守ってください。
@@ -18,15 +18,18 @@
 
 | 内容 | 保存先 |
 | --- | --- |
-| サイトの概要・自己紹介 | `docs/about.md` |
+| サイトの短い紹介 | `docs/overview.md` |
+| サイト案内 | `docs/site-guide.md` |
+| 詳細プロフィール | `docs/about.md` |
 | 大切にする考え方 | `docs/philosophy.md` |
-| 開発・運用の進め方 | `docs/methodology.md` |
+| 開発・運用の方法論 | `docs/methodology.md`、`docs/task-management.md` |
+| 調査・技術検証 | `docs/research.md`、`docs/task-management-validation.md` |
 | 公開サイトの技術・活動環境 | `docs/environment.md` |
 | Activity Logの説明ページ | `docs/activity-log.md` |
 | Activity Logの記録・更新ルール | `docs/activity-log-guidelines.md` |
 | 月別の活動記録（正本） | `docs/activity-log/YYYY/YYYY-MM.md` |
-| 公開範囲とサイトの運営方針 | `docs/site-policy.md` |
-| タスク管理の考え方と技術検証 | `docs/task-management.md`、`docs/task-management-validation.md` |
+| プライバシー・Cookie・利用条件・権利・運営・連絡先 | `docs/privacy-policy.md`、`docs/cookie-policy.md`、`docs/terms-of-use.md`、`docs/copyright-license.md`、`docs/site-policy.md`、`docs/contact.md` |
+| AI向け文書索引 | `AI-INDEX.md` |
 | Docusaurusの設定・画面部品・スタイル | `docusaurus.config.ts`、`sidebars.ts`、`src/` |
 | 月別記録の検証・Recent Activity等の生成 | `scripts/` と `src/generated/` |
 

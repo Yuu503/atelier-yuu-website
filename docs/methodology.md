@@ -1,9 +1,10 @@
 ---
 title: Methodology
 description: 個人の開発・運用を記録し、振り返るための進め方。
+displayed_sidebar: methodologySidebar
 ---
 
-# Methodology
+# 方法論
 
 > 作成日: 2026-11-28
 > 更新日: 2026-11-29

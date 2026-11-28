@@ -1,12 +1,13 @@
 ---
 title: Environment
 description: Atelier Yuu を公開する技術と活動環境。
+displayed_sidebar: aboutSidebar
 ---
 
-# Environment
+# 公開サイトの環境
 
 > 作成日: 2026-11-28
-> 更新日: 2026-11-28
+> 更新日: 2026-11-29
 > 作成者: Codex
 
 ## このサイト

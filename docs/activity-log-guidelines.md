@@ -1,12 +1,13 @@
 ---
 title: Activity Log の記録・更新規約
 description: 月次Markdownを正本とするActivity Logの記録方法と更新手順。
+displayed_sidebar: activityLogSidebar
 ---
 
 # Activity Log の記録・更新規約
 
 > 作成日: 2026-11-28
-> 更新日: 2026-11-28
+> 更新日: 2026-11-29
 > 作成者: Codex
 
 Activity Log は、個人として公開できる活動を月単位で蓄積する活動台帳です。正本は `docs/activity-log/YYYY/YYYY-MM.md` の月次Markdownです。日単位のブログ記事や別の手入力データは作成しません。
