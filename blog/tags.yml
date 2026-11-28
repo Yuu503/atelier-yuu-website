@@ -1,0 +1,6 @@
+Windows:
+  label: Windows
+  description: Windows に関する活動
+CSharp:
+  label: C#
+  description: C# を使った活動

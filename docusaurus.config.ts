@@ -64,8 +64,9 @@ const config: Config = {
         blog: {
           blogTitle: 'Activity Log',
           blogDescription: '公開できる範囲の活動を、記録がある日に記します。',
-          blogSidebarTitle: '最近の活動',
-          blogSidebarCount: 5,
+          blogSidebarTitle: '年月別の活動',
+          blogSidebarCount: 'ALL',
+          sortPosts: 'descending',
           showReadingTime: false,
           feedOptions: {
             type: ['rss', 'atom'],
