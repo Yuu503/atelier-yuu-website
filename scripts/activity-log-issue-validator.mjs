@@ -89,15 +89,15 @@ export function validateActivityLogIssueMetadata(issue) {
   if (!Array.isArray(issue.labels) || issue.labels.some((label) => !label || typeof label !== 'object' || typeof label.name !== 'string')) {
     return result('unavailable', 'metadata', 'ISSUE_LABEL_METADATA_INVALID', 'GitHub ラベルのメタデータ形式を確認できません');
   }
-  if (issue.type?.name !== requiredIssueType) {
-    return result('rejected', 'metadata', 'ISSUE_TYPE_MISMATCH', 'Issue Type は Operation である必要があります');
+  if (issue.type !== null && issue.type.name !== requiredIssueType) {
+    return result('rejected', 'metadata', 'ISSUE_TYPE_MISMATCH', '設定された Issue Type は Operation である必要があります');
   }
   const labels = new Set(issue.labels.map(({name}) => name));
   const missing = requiredLabels.filter((label) => !labels.has(label));
   if (missing.length) {
     return {...result('rejected', 'metadata', 'REQUIRED_LABELS_MISSING', '必須ラベルが不足しています'), missing};
   }
-  return {status: 'metadata_valid', issueType: requiredIssueType, labels: requiredLabels};
+  return {status: 'metadata_valid', issueType: issue.type?.name ?? null, labels: requiredLabels};
 }
 
 export function validateActivityLogIssueInput(issue) {

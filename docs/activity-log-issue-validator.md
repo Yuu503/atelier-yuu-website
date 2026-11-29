@@ -1,7 +1,7 @@
 # Activity Log Issue Validator
 
 > 作成日: 2026-11-29
-> 更新日: 2026-11-29
+> 更新日: 2026-11-30
 > 作成者: Codex
 
 この文書は、Activity Log 更新依頼を実行側へ渡す前に検証する、AIを使わない決定的な処理の契約を定めます。入力契約の正本は[Activity Log 更新依頼 Issue の登録仕様](./activity-log-issue-registration.md)、月次記録の正本は `docs/activity-log/YYYY/YYYY-MM.md` です。
@@ -14,11 +14,13 @@ Validator は GitHub Issue の未信頼データを受け取り、対象外・�
 
 1. **分類**: タイトル接頭辞が `Activity Log 更新依頼 - ` でなければ `out_of_scope`。
 2. **認可**: GitHub API 等が返す信頼済み `issue.user.login` と、呼び出し元が信頼済み設定から渡す `allowedAuthorLogins` を照合。
-3. **メタデータ検証**: Issue Form YAML が正本とする GitHub Issue Type・ラベルを、Issue の `type.name` と `labels[].name` から確認。
+3. **メタデータ検証**: Issue Form YAML が正本とする Type の既定値 `Operation` と必須ラベルを、Issue の `type.name` と `labels[].name` から確認。Type は分類用の任意・推奨情報で、信頼できる `type: null` は許可し、明示的な別 Type は拒否。
 4. **構文検証**: Issue Form YAML の `label` から生成される見出し、登録仕様の値、日付、公開可否申告、箇条書きを検証。
 5. **状態検証**: open・closed を含む完全な Issue 一覧と対象日を含む月次正本を照合。
 
-入力欄・見出し・タイトル接頭辞・Issue Type・必須ラベルの正本は [Issue Form YAML](../.github/ISSUE_TEMPLATE/activity-log.yml) です。自動テストで YAML の型・フォームスキーマと Validator の契約を照合します。フォーム回答の各入力欄はラベルを `###` 見出しとして Issue 本文に出力します。本文中の投稿者申告は認可に使いません。Issue の値をコマンド、プロンプト、ファイルパスとして実行・解釈しません。成功時の活動記録と情報源も未信頼テキストのままです。公開可否チェックは投稿者の申告書式を確認するだけで、内容の機密性や事実性を保証しません。
+入力欄・見出し・タイトル接頭辞・Issue Type の既定値・必須ラベルの正本は [Issue Form YAML](../.github/ISSUE_TEMPLATE/activity-log.yml) です。フォームでは Type `Operation` を既定設定しますが、フォームを使わない登録クライアントでの必須実行条件ではありません。自動テストで YAML の型・フォームスキーマと Validator の契約を照合します。フォーム回答の各入力欄はラベルを `###` 見出しとして Issue 本文に出力します。本文中の投稿者申告は認可に使いません。Issue の値をコマンド、プロンプト、ファイルパスとして実行・解釈しません。成功時の活動記録と情報源も未信頼テキストのままです。公開可否チェックは投稿者の申告書式を確認するだけで、内容の機密性や事実性を保証しません。
+
+`type` プロパティが存在し、値が信頼できる `null` の場合は Type 未設定として許可します。プロパティ欠落、応答の取得不能、形式不正は未設定と同一視せず `unavailable` にします。設定済みの Type は `Operation` のみ許可し、`Bug`、`Feature` など別の値は `rejected` にします。Type を省略しても認可、必須ラベル、タイトル・本文、Issue 一覧、月次記録の状態検証はすべて必要です。
 
 ## 入出力
 
@@ -35,9 +37,9 @@ validateActivityLogIssue(issue, {
 });
 ```
 
-結果の `status` は `valid`、`out_of_scope`、`rejected`、`unavailable` のいずれかです。`reason.code` はプログラムが分岐できる安定コードです。`valid` の場合だけ `task` を利用します。認可設定、Issue Type・ラベル、Issue 一覧の完全性、月次正本の状態を取得できない場合、成功にしません。
+結果の `status` は `valid`、`out_of_scope`、`rejected`、`unavailable` のいずれかです。`reason.code` はプログラムが分岐できる安定コードです。`valid` の場合だけ `task` を利用します。認可設定、Type 情報、必須ラベル、Issue 一覧の完全性、月次正本の状態を取得できない場合、成功にしません。
 
-Issue Type またはラベルのプロパティ自体がなければメタデータ取得不能として `unavailable`、GitHub が値を返したうえで Type が `Operation` でない、あるいは必須ラベルが欠落していれば `rejected` です。形式が想定外の場合も `unavailable` とします。ラベルは処理対象の分類にのみ使用し、認可には使いません。認可は引き続き `issue.user.login` と信頼済み許可リストで別に判定します。
+必須ラベルのプロパティ自体がなければメタデータ取得不能として `unavailable`、必須ラベルが欠落していれば `rejected` です。Type プロパティがない場合、Type を含む応答を取得できなかった場合、または形式が想定外の場合も `unavailable` とします。`type: null` は信頼できる情報で未設定と判明した状態として許可し、`Operation` 以外の値は `rejected` です。ラベルは処理対象の分類にのみ使用し、認可には使いません。認可は引き続き `issue.user.login` と信頼済み許可リストで別に判定します。
 
 低レベルの `authorizeActivityLogIssue`、`validateActivityLogIssueInput`、`validateActivityLogIssueState` も個別テスト用に公開しています。これらの個別関数を実運用でつなぐ場合は、最終段階まで全て成功したことを確認してください。
 
