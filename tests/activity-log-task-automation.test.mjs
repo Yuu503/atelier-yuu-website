@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {assertMonthContentMatchesTask, htmlToVisibleText, toVisibleActivityText} from '../scripts/activity-log-task-automation.mjs';
+import {assertMonthContentMatchesTask, htmlToVisibleText, monthRecordContainsDate, toVisibleActivityText} from '../scripts/activity-log-task-automation.mjs';
 
 const task = {
   targetDate: '2026-11-29',
@@ -45,5 +45,12 @@ test('PR の必須 build 完了後に Issue と PR の内容を再検証して�
 test('公開ページ検証は HTML text と Markdown 表示文を比較する', () => {
   assert.equal(toVisibleActivityText('**確認**した [PR #31](https://example.test/31) を見る'), '確認した PR #31 を見る');
   assert.equal(htmlToVisibleText('<p>確認した PR #31 を見る &amp; 続ける</p>'), '確認した PR #31 を見る & 続ける');
+});
+
+test('月次ファイルの存在と対象日レコードの存在を区別する', () => {
+  const content = '## 11月19日 {/* #2026-11-19 */}\n\n- 記録済み。\n';
+  assert.equal(monthRecordContainsDate(content, '2026-11-29'), false);
+  assert.equal(monthRecordContainsDate(content, '2026-11-19'), true);
+  assert.equal(monthRecordContainsDate(content, '../2026-11'), false);
 });
 
