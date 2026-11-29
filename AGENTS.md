@@ -27,6 +27,7 @@
 | 公開サイトの技術・活動環境 | `docs/environment.md` |
 | Activity Logの説明ページ | `docs/activity-log.md` |
 | Activity Logの記録・更新ルール | `docs/activity-log-guidelines.md` |
+| Activity Log更新依頼のIssue登録契約 | `docs/activity-log-issue-registration.md`、`.github/ISSUE_TEMPLATE/activity-log.yml` |
 | 月別の活動記録（正本） | `docs/activity-log/YYYY/YYYY-MM.md` |
 | プライバシー・Cookie・利用条件・権利・運営・連絡先 | `docs/privacy-policy.md`、`docs/cookie-policy.md`、`docs/terms-of-use.md`、`docs/copyright-license.md`、`docs/site-policy.md`、`docs/contact.md` |
 | AI向け文書索引 | `AI-INDEX.md` |
