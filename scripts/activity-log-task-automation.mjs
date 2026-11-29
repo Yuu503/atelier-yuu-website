@@ -2,7 +2,12 @@ import {execFileSync} from 'node:child_process';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {authorizeActivityLogIssue, validateActivityLogIssue} from './activity-log-issue-validator.mjs';
+import {
+  authorizeActivityLogIssue,
+  validateActivityLogIssue,
+  validateActivityLogIssueInput,
+  validateActivityLogIssueMetadata,
+} from './activity-log-issue-validator.mjs';
 import {applyActivityLogTask} from './activity-log-task-handler.mjs';
 
 const owner = 'Yuu503';
@@ -103,7 +108,27 @@ async function validateLatest(number, expectedHead) {
     allowedAuthorLogins: ['Yuu503'],
     state: {issuesComplete: true, issues, monthRecord: {available: monthRecord.available, exists: monthRecord.exists}},
   });
-  return {issue, validation, monthRecord};
+  return {issue, trustedIssue: {...issue, type: issueType}, validation, monthRecord};
+}
+
+function recoverPreviouslyAppliedTask(issue) {
+  const authorization = authorizeActivityLogIssue(issue, ['Yuu503']);
+  if (authorization.status !== 'authorized') return authorization;
+  const metadata = validateActivityLogIssueMetadata(issue);
+  if (metadata.status !== 'metadata_valid') return metadata;
+  const input = validateActivityLogIssueInput(issue);
+  if (input.status !== 'parsed') return input;
+  return {
+    status: 'valid',
+    task: {
+      issueNumber: issue.number,
+      authorLogin: authorization.authorLogin,
+      issueType: metadata.issueType,
+      labels: metadata.labels,
+      title: issue.title,
+      ...input.task,
+    },
+  };
 }
 
 async function comments(number) {
@@ -195,7 +220,9 @@ async function createOrReusePullRequest(task, filePath, monthRecord, baseHead, n
 async function enableAutoMerge(pull) {
   const query = 'mutation($id: ID!) { enablePullRequestAutoMerge(input: {pullRequestId: $id, mergeMethod: SQUASH}) { pullRequest { id state mergedAt } } }';
   const result = await request('https://api.github.com/graphql', {method: 'POST', body: {query, variables: {id: pull.node_id}}});
-  if (result.data?.errors?.length) stop('unavailable', 'AUTO_MERGE_UNAVAILABLE', 'Pull Request の自動マージを有効化できません。リポジトリ設定・必須チェック・App 権限を確認してください');
+  if (result.data?.errors?.length || !result.data?.data?.enablePullRequestAutoMerge?.pullRequest) {
+    stop('unavailable', 'AUTO_MERGE_UNAVAILABLE', 'Pull Request の自動マージを有効化できません。リポジトリ設定・必須チェック・App 権限を確認してください');
+  }
 }
 
 async function waitForMerge(number) {
@@ -223,6 +250,26 @@ async function waitForPages(sha) {
   stop('unavailable', 'PAGES_DEPLOY_TIMEOUT', '対象コミットの Pages 公開成功を時間内に確認できませんでした');
 }
 
+export function escapeHtmlText(value) {
+  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+}
+
+async function verifyPublicActivity(task) {
+  const [year, month, day] = task.targetDate.split('-');
+  const url = `https://atelier-yuu.dev/docs/activity-log/${year}/${year}-${month}`;
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    const response = await fetch(url, {headers: {'Cache-Control': 'no-cache'}});
+    if (response.ok) {
+      const html = await response.text();
+      const hasDate = html.includes(`${Number(month)}月${Number(day)}日`);
+      const hasEntries = task.activityEntries.every((entry) => html.includes(escapeHtmlText(entry)));
+      if (hasDate && hasEntries) return url;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 10_000));
+  }
+  stop('unavailable', 'PUBLIC_ACTIVITY_NOT_VISIBLE', 'Pages deploy は成功しましたが、公開ページ上で対象日と活動内容を確認できませんでした');
+}
+
 async function completeIssue(number, task, pull, deployRun) {
   const marker = `<!-- activity-log-automation:${number}:completed -->`;
   await addCommentOnce(number, marker,
@@ -239,14 +286,32 @@ async function run() {
   const initialAuthorization = authorizeActivityLogIssue(initial, ['Yuu503']);
   if (initialAuthorization.status !== 'authorized') return;
 
-  const {validation, monthRecord} = await validateLatest(number, baseHead);
+  const latest = await validateLatest(number, baseHead);
+  const {validation, monthRecord} = latest;
   if (validation.status === 'out_of_scope') return;
-  if (validation.status !== 'valid') {
+  const alreadyApplied = validation.status === 'rejected' && validation.reason?.code === 'DATE_ALREADY_RECORDED';
+  const replay = alreadyApplied ? recoverPreviouslyAppliedTask(latest.trustedIssue) : null;
+  if (validation.status !== 'valid' && replay?.status !== 'valid') {
     await reportAuthorizedIssue(number, validation.reason.code, validation.reason.message);
     return;
   }
-  const task = validation.task;
+  const task = validation.status === 'valid' ? validation.task : replay.task;
   const filePath = monthPath(task.targetDate);
+  if (alreadyApplied) {
+    const pull = await pullRequestForBranch(`automation/activity-log-issue-${number}`);
+    if (!pull?.merged || !pull.merge_commit_sha || pull.base.ref !== 'main') {
+      await reportAuthorizedIssue(number, 'ALREADY_APPLIED_NEEDS_PUBLICATION_EVIDENCE', '同じ内容は main に存在しますが、対応するマージ済み PR を確認できないため Issue を close しません');
+      return;
+    }
+    await assertPullRequestMatchesTask(pull, task, filePath);
+    const mainRecord = await getMonthRecord(task.targetDate);
+    if (!mainRecord.exists) stop('unavailable', 'MERGED_CONTENT_NOT_ON_MAIN', '対象日の記録が main にあることを確認できません');
+    assertMonthContentMatchesTask(mainRecord.content, task);
+    const deployed = await waitForPages(pull.merge_commit_sha);
+    await verifyPublicActivity(task);
+    await completeIssue(number, task, pull, deployed);
+    return;
+  }
   const checkedOutMonth = await readFile(path.join(rootDir, filePath), 'utf8').catch((error) => error.code === 'ENOENT' ? null : Promise.reject(error));
   if (checkedOutMonth !== monthRecord.content) {
     await reportAuthorizedIssue(number, 'CHECKOUT_CONTENT_MISMATCH', '作業ツリーと GitHub 上の月次記録が一致しません。ローカル状態を変更せず停止しました');
@@ -261,20 +326,7 @@ async function run() {
     return;
   }
   if (handlerResult.status === 'unchanged') {
-    const branch = `automation/activity-log-issue-${number}`;
-    const pull = await pullRequestForBranch(branch);
-    if (!pull?.merged || !pull.merge_commit_sha || pull.base.ref !== 'main') {
-      await reportAuthorizedIssue(number, 'ALREADY_APPLIED_NEEDS_PUBLICATION_EVIDENCE', '同じ内容は main に存在しますが、対応するマージ済み PR を確認できないため Issue を close しません');
-      return;
-    }
-    await assertPullRequestMatchesTask(pull, task, filePath);
-    const mainRecord = await getMonthRecord(task.targetDate);
-    if (!mainRecord.exists) {
-      stop('unavailable', 'MERGED_CONTENT_NOT_ON_MAIN', '対象日の記録が main にあることを確認できません');
-    }
-    assertMonthContentMatchesTask(mainRecord.content, task);
-    const deployed = await waitForPages(pull.merge_commit_sha);
-    await completeIssue(number, task, pull, deployed);
+    await reportAuthorizedIssue(number, 'ALREADY_APPLIED_NEEDS_PUBLICATION_EVIDENCE', '同じ内容は作業時点で既に存在しますが、対応する今回のマージ済み PR を確認できないため Issue を close しません');
     return;
   }
 
@@ -282,6 +334,7 @@ async function run() {
   await enableAutoMerge(pull);
   const merged = await waitForMerge(pull.number);
   const deployed = await waitForPages(merged.merge_commit_sha);
+  await verifyPublicActivity(task);
   await completeIssue(number, task, pull, deployed);
 }
 
