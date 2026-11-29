@@ -89,7 +89,15 @@ async function getMonthRecord(date) {
   if (!response.ok) stop('unavailable', `MONTH_API_${response.status}`, '対象月の Activity Log を確認できません');
   const file = await response.json();
   if (file.encoding !== 'base64' || typeof file.content !== 'string') stop('unavailable', 'MONTH_CONTENT_INVALID', '対象月の Activity Log の形式を確認できません');
-  return {available: true, exists: true, content: Buffer.from(file.content, 'base64').toString('utf8')};
+  const content = Buffer.from(file.content, 'base64').toString('utf8');
+  return {available: true, exists: monthRecordContainsDate(content, date), content};
+}
+
+export function monthRecordContainsDate(content, date) {
+  const [, month, day] = date.match(/^\d{4}-(\d{2})-(\d{2})$/u) ?? [];
+  if (!month || !day) return false;
+  const heading = `## ${Number(month)}月${Number(day)}日 {/* #${date} */}`;
+  return content.split(/\r?\n/u).includes(heading);
 }
 
 async function validateLatest(number, expectedHead) {
