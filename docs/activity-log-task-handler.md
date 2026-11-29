@@ -47,4 +47,5 @@ GitHub Actions は月単位で `concurrency` を設定し、最新 base の取�
 
 ## テスト
 
-`npm test` で Handler の単体テストと Validator との結合テストを実行します。テストは一時ディレクトリだけを変更し、実際の Activity Log を編集・公開しません。GitHub Actions の導入は今回の範囲外です。
+`npm test` で Handler の単体テストと Validator との結合テストを実行します。テストは一時ディレクトリだけを変更し、実際の Activity Log を編集・公開しません。GitHub Actions からの認可・再取得・PR・自動マージ・Pages確認と結果記録は[Activity Log Task Automation](../.github/workflows/activity-log-automation.yml)および `scripts/activity-log-task-automation.mjs` を参照してください。実機設定と導入検証の状況は対象リポジトリの公開文書に秘密値を含めず、個人ハブ内の検証報告に整理します。
+
