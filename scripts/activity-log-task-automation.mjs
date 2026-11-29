@@ -250,8 +250,37 @@ async function waitForPages(sha) {
   stop('unavailable', 'PAGES_DEPLOY_TIMEOUT', '対象コミットの Pages 公開成功を時間内に確認できませんでした');
 }
 
-export function escapeHtmlText(value) {
-  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+export function toVisibleActivityText(markdown) {
+  return markdown
+    .replace(/\[([^\]]+)\]\([^)]+\)/gu, '$1')
+    .replace(/\*\*(.+?)\*\*/gu, '$1')
+    .replace(/\*(.+?)\*/gu, '$1')
+    .replace(/__(.+?)__/gu, '$1')
+    .replace(/_(.+?)_/gu, '$1')
+    .replace(/~~(.+?)~~/gu, '$1')
+    .replace(/`+(.+?)`+/gu, '$1')
+    .replace(/\\([\\`*_{}\[\]()#+\-.!])/gu, '$1')
+    .replace(/\s+/gu, ' ')
+    .trim();
+}
+
+export function htmlToVisibleText(html) {
+  return html
+    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/giu, ' ')
+    .replace(/<!--[\s\S]*?-->/gu, ' ')
+    .replace(/<[^>]*>/gu, ' ')
+    .replace(/&nbsp;|&#160;/giu, ' ')
+    .replace(/&quot;/giu, '"')
+    .replace(/&#x27;|&#39;/giu, "'")
+    .replace(/&lt;/giu, '<')
+    .replace(/&gt;/giu, '>')
+    .replace(/&amp;/giu, '&')
+    .replace(/&#(?:x([0-9a-f]+)|(\d+));/giu, (entity, hexadecimal, decimal) => {
+      const codePoint = Number.parseInt(hexadecimal ?? decimal, hexadecimal ? 16 : 10);
+      return codePoint <= 0x10ffff ? String.fromCodePoint(codePoint) : ' ';
+    })
+    .replace(/\s+/gu, ' ')
+    .trim();
 }
 
 async function verifyPublicActivity(task) {
@@ -260,9 +289,9 @@ async function verifyPublicActivity(task) {
   for (let attempt = 0; attempt < 12; attempt += 1) {
     const response = await fetch(url, {headers: {'Cache-Control': 'no-cache'}});
     if (response.ok) {
-      const html = await response.text();
-      const hasDate = html.includes(`${Number(month)}月${Number(day)}日`);
-      const hasEntries = task.activityEntries.every((entry) => html.includes(escapeHtmlText(entry)));
+      const visiblePage = htmlToVisibleText(await response.text());
+      const hasDate = visiblePage.includes(`${Number(month)}月${Number(day)}日`);
+      const hasEntries = task.activityEntries.every((entry) => visiblePage.includes(toVisibleActivityText(entry)));
       if (hasDate && hasEntries) return url;
     }
     await new Promise((resolve) => setTimeout(resolve, 10_000));
