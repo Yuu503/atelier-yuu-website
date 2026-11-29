@@ -5,6 +5,7 @@
   "scripts": {
     "docusaurus": "docusaurus",
     "start": "docusaurus start",
+    "test": "node --test",
     "prestart": "node scripts/prepare-activity-log.mjs",
     "build": "docusaurus build",
     "prebuild": "node scripts/prepare-activity-log.mjs",

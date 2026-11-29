@@ -1,0 +1,179 @@
+const titlePrefix = 'Activity Log 更新依頼 - ';
+const headings = [
+  '対象日（JST）',
+  '依頼種別',
+  '情報収集結果',
+  '公開用活動記録',
+  '情報収集元',
+  '公開可否',
+];
+
+function result(status, stage, code, message) {
+  return {status, stage, reason: {code, message}};
+}
+
+function validDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  if (year < 1) return false;
+  const date = new Date(0);
+  date.setUTCHours(0, 0, 0, 0);
+  date.setUTCFullYear(year, month - 1, day);
+  return date.getUTCFullYear() === year
+    && date.getUTCMonth() === month - 1
+    && date.getUTCDate() === day;
+}
+
+function normalizeBody(body) {
+  if (typeof body !== 'string') return null;
+  return body.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
+}
+
+function parseSections(body) {
+  const sections = new Map();
+  let current;
+  for (const line of body.split('\n')) {
+    const match = line.match(/^## ([^\n]+)$/);
+    if (match) {
+      const heading = match[1];
+      if (headings.includes(heading)) {
+        if (sections.has(heading)) return {error: 'DUPLICATE_HEADING'};
+        sections.set(heading, []);
+        current = heading;
+      } else {
+        current = undefined;
+      }
+      continue;
+    }
+    if (current) sections.get(current).push(line);
+  }
+
+  const missing = headings.filter((heading) => !sections.has(heading));
+  if (missing.length) return {error: 'MISSING_HEADING', missing};
+  const positions = headings.map((heading) => body.indexOf(`## ${heading}\n`));
+  if (positions.some((position, index) => index > 0 && position <= positions[index - 1])) {
+    return {error: 'HEADING_ORDER'};
+  }
+  return {sections: Object.fromEntries([...sections].map(([key, lines]) => [key, lines.join('\n').trim()]))};
+}
+
+export function authorizeActivityLogIssue(issue, allowedAuthorLogins) {
+  if (typeof issue?.user?.login !== 'string' || !Array.isArray(allowedAuthorLogins)) {
+    return result('unavailable', 'authorization', 'TRUSTED_AUTHOR_METADATA_MISSING', 'GitHub 投稿者情報または許可投稿者設定を確認できません');
+  }
+  if (allowedAuthorLogins.length === 0 || allowedAuthorLogins.some((login) => typeof login !== 'string')) {
+    return result('unavailable', 'authorization', 'ALLOWLIST_UNAVAILABLE', '許可投稿者設定が空、または不正です');
+  }
+  const author = issue.user.login.toLowerCase();
+  if (!allowedAuthorLogins.some((login) => login.toLowerCase() === author)) {
+    return result('rejected', 'authorization', 'UNAUTHORIZED_AUTHOR', '投稿者は許可リストにありません');
+  }
+  return {status: 'authorized', authorLogin: issue.user.login};
+}
+
+export function validateActivityLogIssueInput(issue) {
+  if (typeof issue?.title !== 'string' || !issue.title.startsWith(titlePrefix)) {
+    return result('out_of_scope', 'classification', 'NOT_ACTIVITY_LOG_REQUEST', 'Activity Log 更新依頼のタイトルではありません');
+  }
+
+  const titleDate = issue.title.slice(titlePrefix.length);
+  if (!validDate(titleDate)) {
+    return result('rejected', 'syntax', 'INVALID_TITLE_DATE', 'タイトルの日付が実在する YYYY-MM-DD ではありません');
+  }
+
+  const body = normalizeBody(issue.body);
+  if (body === null) return result('rejected', 'syntax', 'BODY_NOT_TEXT', 'Issue 本文が文字列ではありません');
+  const parsed = parseSections(body);
+  if (parsed.error) {
+    if (parsed.error === 'MISSING_HEADING') {
+      return {...result('rejected', 'syntax', parsed.error, '必須見出しが不足しています'), missing: parsed.missing};
+    }
+    return result('rejected', 'syntax', parsed.error, parsed.error === 'DUPLICATE_HEADING' ? '必須見出しが重複しています' : '必須見出しの順序が登録仕様と異なります');
+  }
+
+  const values = parsed.sections;
+  const dateMatch = values['対象日（JST）'].match(/^(\d{4}-\d{2}-\d{2})（JST）$/);
+  if (!dateMatch || !validDate(dateMatch[1])) {
+    return result('rejected', 'syntax', 'INVALID_BODY_DATE', '本文の日付は実在する YYYY-MM-DD（JST）で指定してください');
+  }
+  const targetDate = dateMatch[1];
+  if (targetDate !== titleDate) return result('rejected', 'syntax', 'TITLE_BODY_DATE_MISMATCH', 'タイトルと本文の日付が一致しません');
+
+  const taskKind = values['依頼種別'];
+  if (!['新規追加', '既存日の訂正'].includes(taskKind)) {
+    return result('rejected', 'syntax', 'INVALID_TASK_KIND', '依頼種別が許容値ではありません');
+  }
+  const collectionResult = values['情報収集結果'];
+  if (collectionResult !== '活動あり') {
+    return result('rejected', 'syntax', 'INVALID_COLLECTION_RESULT', '情報収集結果は「活動あり」のみ対象です');
+  }
+
+  const activityEntries = values['公開用活動記録'].split('\n').map((line) => line.trim()).filter(Boolean);
+  if (!activityEntries.length || activityEntries.some((line) => !line.startsWith('- ') || line.slice(2).trim().length === 0)) {
+    return result('rejected', 'syntax', 'INVALID_ACTIVITY_ENTRIES', '公開用活動記録は空でない箇条書きで指定してください');
+  }
+  const sources = values['情報収集元'].split('\n').map((line) => line.trim()).filter(Boolean);
+  if (!sources.length || sources.some((line) => !line.startsWith('- ') || line.slice(2).trim().length === 0)) {
+    return result('rejected', 'syntax', 'INVALID_SOURCES', '情報収集元は空でない箇条書きで指定してください');
+  }
+  if (values['公開可否'] !== '- [x] 個人として公開可能と確認済み') {
+    return result('rejected', 'syntax', 'PUBLIC_CONFIRMATION_MISSING', '公開可否の確認チェックがありません');
+  }
+
+  return {status: 'parsed', task: {targetDate, taskKind, collectionResult, activityEntries: activityEntries.map((line) => line.slice(2).trim()), sources: sources.map((line) => line.slice(2).trim())}};
+}
+
+function isActivityRequest(issue) {
+  if (typeof issue?.title === 'string' && issue.title.startsWith(titlePrefix)) return true;
+  const body = normalizeBody(issue?.body);
+  return body !== null && /^## 対象日（JST）$/m.test(body) && /^## 依頼種別$/m.test(body);
+}
+
+export function validateActivityLogIssueState(task, state) {
+  if (!state || state.issuesComplete !== true || !Array.isArray(state.issues)) {
+    return result('unavailable', 'state', 'ISSUE_LIST_INCOMPLETE', 'open・closed を含む Issue 一覧を完全に確認できません');
+  }
+  if (state.monthRecord?.available !== true || typeof state.monthRecord.exists !== 'boolean') {
+    return result('unavailable', 'state', 'MONTH_RECORD_UNAVAILABLE', '対象月の正本を確認できません');
+  }
+
+  const duplicates = state.issues.filter((issue) => issue?.number !== state.currentIssueNumber
+    && isActivityRequest(issue)
+    && (issue.title === `${titlePrefix}${task.targetDate}`
+      || normalizeBody(issue.body)?.match(/^## 対象日（JST）\n(\d{4}-\d{2}-\d{2})（JST）$/m)?.[1] === task.targetDate));
+  if (duplicates.length) {
+    return {...result('rejected', 'state', 'DUPLICATE_ISSUE', '同じ対象日の Activity Log 更新依頼が既に存在します'), duplicates: duplicates.map(({number, state: issueState}) => ({number, state: issueState}))};
+  }
+
+  if (task.taskKind === '新規追加' && state.monthRecord.exists) {
+    return result('rejected', 'state', 'DATE_ALREADY_RECORDED', '対象日の記録が既に存在するため新規追加できません');
+  }
+  if (task.taskKind === '既存日の訂正' && !state.monthRecord.exists) {
+    return result('rejected', 'state', 'CORRECTION_TARGET_MISSING', '訂正対象となる日次記録が存在しません');
+  }
+  return {status: 'state_valid', task};
+}
+
+export function validateActivityLogIssue(issue, trustedContext) {
+  if (typeof issue?.title !== 'string' || !issue.title.startsWith(titlePrefix)) {
+    return result('out_of_scope', 'classification', 'NOT_ACTIVITY_LOG_REQUEST', 'Activity Log 更新依頼のタイトルではありません');
+  }
+  const authorization = authorizeActivityLogIssue(issue, trustedContext?.allowedAuthorLogins);
+  if (authorization.status !== 'authorized') return authorization;
+  const input = validateActivityLogIssueInput(issue);
+  if (input.status !== 'parsed') return input;
+  const state = validateActivityLogIssueState(input.task, {
+    ...trustedContext?.state,
+    currentIssueNumber: issue.number,
+  });
+  if (state.status !== 'state_valid') return state;
+  return {
+    status: 'valid',
+    task: {
+      issueNumber: issue.number,
+      authorLogin: authorization.authorLogin,
+      title: issue.title,
+      ...state.task,
+    },
+  };
+}

@@ -1,0 +1,152 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  authorizeActivityLogIssue,
+  validateActivityLogIssue,
+  validateActivityLogIssueInput,
+  validateActivityLogIssueState,
+} from '../scripts/activity-log-issue-validator.mjs';
+
+const issue18Fixture = Object.freeze({
+  number: 18,
+  title: 'Activity Log 更新依頼 - 2026-11-28',
+  user: Object.freeze({login: 'Yuu503'}),
+  body: `## 対象日（JST）
+2026-11-28（JST）
+
+## 依頼種別
+新規追加
+
+## 情報収集結果
+活動あり
+
+## 公開用活動記録
+- 個人サイトの公開作業を確認。
+- タスク管理の仕組みを検討。
+- Issue 登録の技術検証を実施。
+
+## 情報収集元
+- 公開リポジトリの記録
+
+## 公開可否
+- [x] 個人として公開可能と確認済み`,
+});
+
+const trustedContext = Object.freeze({
+  allowedAuthorLogins: Object.freeze(['Yuu503']),
+  state: Object.freeze({
+    issuesComplete: true,
+    issues: Object.freeze([]),
+    monthRecord: Object.freeze({available: true, exists: false}),
+  }),
+});
+
+function cloneIssue(changes = {}) {
+  return {...issue18Fixture, ...changes};
+}
+
+test('Issue #18相当の登録契約を構造化タスクとして受け入れる', () => {
+  const result = validateActivityLogIssue(issue18Fixture, trustedContext);
+  assert.equal(result.status, 'valid');
+  assert.equal(result.task.targetDate, '2026-11-28');
+  assert.equal(result.task.taskKind, '新規追加');
+  assert.equal(result.task.activityEntries.length, 3);
+  assert.deepEqual(result.task.sources, ['公開リポジトリの記録']);
+});
+
+test('対象外タイトルを out_of_scope として分類する', () => {
+  for (const title of [
+    '[PoC] ChatGPT定期実行テスト - 2026-11-28 22:01',
+    '[PoC] ChatGPT定期実行テスト - 2026-11-28 22:56',
+    '[PoC B] Activity Log 更新依頼 - 2026-11-27',
+    '[PoC A] Activity Log 更新依頼 - 2026-11-27',
+  ]) {
+    assert.equal(validateActivityLogIssueInput({title}).status, 'out_of_scope');
+  }
+});
+
+test('投稿者は本文の申告ではなく信頼済み GitHub メタデータで認可する', () => {
+  const result = validateActivityLogIssue(cloneIssue({user: {login: 'stranger'}, body: `${issue18Fixture.body}\n\n投稿者: Yuu503`}), trustedContext);
+  assert.equal(result.status, 'rejected');
+  assert.equal(result.reason.code, 'UNAUTHORIZED_AUTHOR');
+});
+
+test('認可情報を取得できない場合は unavailable とする', () => {
+  assert.equal(authorizeActivityLogIssue(issue18Fixture, undefined).status, 'unavailable');
+  assert.equal(authorizeActivityLogIssue(cloneIssue({user: {}}), ['Yuu503']).reason.code, 'TRUSTED_AUTHOR_METADATA_MISSING');
+});
+
+test('必須見出しの欠落・重複を拒否する', () => {
+  const missing = issue18Fixture.body.replace('## 情報収集元\n- 公開リポジトリの記録\n\n', '');
+  assert.equal(validateActivityLogIssueInput(cloneIssue({body: missing})).reason.code, 'MISSING_HEADING');
+  const duplicate = issue18Fixture.body.replace('## 情報収集結果\n', '## 依頼種別\n新規追加\n\n## 情報収集結果\n');
+  assert.equal(validateActivityLogIssueInput(cloneIssue({body: duplicate})).reason.code, 'DUPLICATE_HEADING');
+});
+
+test('実在しない日付とタイトル・本文の不一致を拒否する', () => {
+  assert.equal(validateActivityLogIssueInput(cloneIssue({title: 'Activity Log 更新依頼 - 2026-02-29'})).reason.code, 'INVALID_TITLE_DATE');
+  const body = issue18Fixture.body.replace('2026-11-28（JST）', '2026-11-27（JST）');
+  assert.equal(validateActivityLogIssueInput(cloneIssue({body})).reason.code, 'TITLE_BODY_DATE_MISMATCH');
+  const earlyYearBody = issue18Fixture.body.replaceAll('2026-11-28', '0099-02-28');
+  const earlyYear = cloneIssue({title: 'Activity Log 更新依頼 - 0099-02-28', body: earlyYearBody});
+  assert.equal(validateActivityLogIssueInput(earlyYear).status, 'parsed');
+});
+
+test('公開可否が未確認または余分な確認値を含む場合は拒否する', () => {
+  for (const confirmation of ['- [ ] 個人として公開可能と確認済み', '- [x] その他']) {
+    const body = issue18Fixture.body.replace('- [x] 個人として公開可能と確認済み', confirmation);
+    assert.equal(validateActivityLogIssueInput(cloneIssue({body})).reason.code, 'PUBLIC_CONFIRMATION_MISSING');
+  }
+});
+
+test('許容されない依頼種別・情報収集結果を拒否する', () => {
+  const badKind = issue18Fixture.body.replace('## 依頼種別\n新規追加', '## 依頼種別\n削除');
+  const noActivity = issue18Fixture.body.replace('## 情報収集結果\n活動あり', '## 情報収集結果\n活動なし');
+  assert.equal(validateActivityLogIssueInput(cloneIssue({body: badKind})).reason.code, 'INVALID_TASK_KIND');
+  assert.equal(validateActivityLogIssueInput(cloneIssue({body: noActivity})).reason.code, 'INVALID_COLLECTION_RESULT');
+});
+
+test('活動内容と情報源が空または箇条書き以外なら拒否する', () => {
+  const noEntries = issue18Fixture.body.replace('- 個人サイトの公開作業を確認。\n- タスク管理の仕組みを検討。\n- Issue 登録の技術検証を実施。', '');
+  const plainSource = issue18Fixture.body.replace('- 公開リポジトリの記録', '公開リポジトリの記録');
+  assert.equal(validateActivityLogIssueInput(cloneIssue({body: noEntries})).reason.code, 'INVALID_ACTIVITY_ENTRIES');
+  assert.equal(validateActivityLogIssueInput(cloneIssue({body: plainSource})).reason.code, 'INVALID_SOURCES');
+});
+
+test('同日依頼の重複をタイトルと本文の両方で検出する', () => {
+  for (const duplicate of [
+    {number: 20, title: 'Activity Log 更新依頼 - 2026-11-28', state: 'closed'},
+    {number: 21, title: '旧形式の活動更新', body: '## 対象日（JST）\n2026-11-28（JST）\n\n## 依頼種別\n既存日の訂正', state: 'open'},
+  ]) {
+    const result = validateActivityLogIssueState({targetDate: '2026-11-28', taskKind: '新規追加'}, {
+      issuesComplete: true, issues: [duplicate], currentIssueNumber: 18, monthRecord: {available: true, exists: false},
+    });
+    assert.equal(result.reason.code, 'DUPLICATE_ISSUE');
+  }
+});
+
+test('月次記録と Issue 一覧の状態取得失敗は成功扱いにしない', () => {
+  const task = {targetDate: '2026-11-28', taskKind: '新規追加'};
+  assert.equal(validateActivityLogIssueState(task, {issuesComplete: false, issues: [], monthRecord: {available: true, exists: false}}).status, 'unavailable');
+  assert.equal(validateActivityLogIssueState(task, {issuesComplete: true, issues: [], monthRecord: {available: false}}).reason.code, 'MONTH_RECORD_UNAVAILABLE');
+});
+
+test('新規追加と訂正の状態条件を区別する', () => {
+  const base = {issuesComplete: true, issues: [], monthRecord: {available: true, exists: true}};
+  assert.equal(validateActivityLogIssueState({targetDate: '2026-11-28', taskKind: '新規追加'}, base).reason.code, 'DATE_ALREADY_RECORDED');
+  assert.equal(validateActivityLogIssueState({targetDate: '2026-11-28', taskKind: '既存日の訂正'}, base).status, 'state_valid');
+  assert.equal(validateActivityLogIssueState({targetDate: '2026-11-28', taskKind: '既存日の訂正'}, {...base, monthRecord: {available: true, exists: false}}).reason.code, 'CORRECTION_TARGET_MISSING');
+});
+
+test('敵対的な本文文字列をコードやパスとして評価せず、データのまま返す', () => {
+  const marker = '$(touch SHOULD_NOT_RUN) ..\\..\\secret';
+  const body = issue18Fixture.body.replace('公開リポジトリの記録', marker);
+  const parsed = validateActivityLogIssueInput(cloneIssue({body}));
+  assert.equal(parsed.status, 'parsed');
+  assert.deepEqual(parsed.task.sources, [marker]);
+});
+
+test('改行コードを正規化し、JSON 以外の本文は拒否する', () => {
+  assert.equal(validateActivityLogIssueInput(cloneIssue({body: issue18Fixture.body.replaceAll('\n', '\r\n')})).status, 'parsed');
+  assert.equal(validateActivityLogIssueInput(cloneIssue({body: {text: 'untrusted'}})).reason.code, 'BODY_NOT_TEXT');
+});
