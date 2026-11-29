@@ -1,0 +1,304 @@
+import {execFileSync} from 'node:child_process';
+import {readFile} from 'node:fs/promises';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {authorizeActivityLogIssue, validateActivityLogIssue} from './activity-log-issue-validator.mjs';
+import {applyActivityLogTask} from './activity-log-task-handler.mjs';
+
+const owner = 'Yuu503';
+const repository = 'atelier-yuu-website';
+const issuePrefix = 'Activity Log 更新依頼 - ';
+const repo = `${owner}/${repository}`;
+const apiRoot = 'https://api.github.com';
+const token = process.env.GH_TOKEN;
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const runUrl = process.env.RUN_URL;
+
+function stop(status, code, message) {
+  const error = new Error(message);
+  error.status = status;
+  error.code = code;
+  throw error;
+}
+
+async function request(url, {method = 'GET', body} = {}) {
+  const response = await fetch(url.startsWith('http') ? url : `${apiRoot}${url}`, {
+    method,
+    headers: {
+      Accept: 'application/vnd.github+json',
+      Authorization: `Bearer ${token}`,
+      'X-GitHub-Api-Version': '2022-11-28',
+      ...(body ? {'Content-Type': 'application/json'} : {}),
+    },
+    ...(body ? {body: JSON.stringify(body)} : {}),
+  });
+  if (!response.ok) stop('unavailable', `GITHUB_API_${response.status}`, `GitHub API の応答を確認できません（HTTP ${response.status}）`);
+  return {data: response.status === 204 ? null : await response.json(), headers: response.headers};
+}
+
+async function getIssue(number) {
+  return (await request(`/repos/${repo}/issues/${number}`)).data;
+}
+
+async function getIssueType(issue) {
+  if (typeof issue.node_id !== 'string') return undefined;
+  const query = 'query($id: ID!) { node(id: $id) { ... on Issue { issueType { name } } } }';
+  const {data} = await request('https://api.github.com/graphql', {method: 'POST', body: {query, variables: {id: issue.node_id}}});
+  const type = data?.data?.node?.issueType;
+  if (type === null) return null;
+  if (typeof type?.name === 'string') return {name: type.name};
+  return undefined;
+}
+
+async function getAllIssues() {
+  const issues = [];
+  let url = `/repos/${repo}/issues?state=all&per_page=100&page=1`;
+  while (url) {
+    const page = await request(url);
+    if (!Array.isArray(page.data)) stop('unavailable', 'ISSUE_LIST_INVALID', 'Issue 一覧の形式を確認できません');
+    issues.push(...page.data.filter((item) => !item.pull_request).map((item) => ({
+      number: item.number, title: item.title, body: item.body, state: item.state,
+    })));
+    const link = page.headers.get('link') ?? '';
+    const next = link.split(',').find((part) => part.includes('rel="next"'));
+    url = next?.match(/<([^>]+)>/)?.[1] ?? '';
+  }
+  return issues;
+}
+
+async function getMainHead() {
+  return (await request(`/repos/${repo}/git/ref/heads/main`)).data.object.sha;
+}
+
+function monthPath(date) {
+  const [year, month] = date.split('-');
+  return `docs/activity-log/${year}/${year}-${month}.md`;
+}
+
+async function getMonthRecord(date) {
+  const filePath = monthPath(date);
+  const response = await fetch(`${apiRoot}/repos/${repo}/contents/${filePath}?ref=main`, {
+    headers: {Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}`, 'X-GitHub-Api-Version': '2022-11-28'},
+  });
+  if (response.status === 404) return {available: true, exists: false, content: null};
+  if (!response.ok) stop('unavailable', `MONTH_API_${response.status}`, '対象月の Activity Log を確認できません');
+  const file = await response.json();
+  if (file.encoding !== 'base64' || typeof file.content !== 'string') stop('unavailable', 'MONTH_CONTENT_INVALID', '対象月の Activity Log の形式を確認できません');
+  return {available: true, exists: true, content: Buffer.from(file.content, 'base64').toString('utf8')};
+}
+
+async function validateLatest(number, expectedHead) {
+  const [head, issue, issues] = await Promise.all([getMainHead(), getIssue(number), getAllIssues()]);
+  if (head !== expectedHead) stop('unavailable', 'MAIN_CHANGED', '確認中に main が更新されたため、最新内容から再実行が必要です');
+  if (issue.pull_request) stop('out_of_scope', 'PULL_REQUEST_NOT_ISSUE', 'Pull Request は Activity Log 更新依頼として処理しません');
+  if (issue.state !== 'open') stop('unavailable', 'ISSUE_NOT_OPEN', '対象 Issue が open ではないため処理を停止しました');
+  const issueType = await getIssueType(issue);
+  let monthRecord;
+  if (typeof issue.title === 'string' && issue.title.startsWith(issuePrefix)) {
+    monthRecord = await getMonthRecord(issue.title.slice(issuePrefix.length));
+  } else {
+    monthRecord = {available: true, exists: false};
+  }
+  const validation = validateActivityLogIssue({...issue, type: issueType}, {
+    allowedAuthorLogins: ['Yuu503'],
+    state: {issuesComplete: true, issues, monthRecord: {available: monthRecord.available, exists: monthRecord.exists}},
+  });
+  return {issue, validation, monthRecord};
+}
+
+async function comments(number) {
+  const result = [];
+  let url = `/repos/${repo}/issues/${number}/comments?per_page=100&page=1`;
+  while (url) {
+    const page = await request(url);
+    result.push(...page.data);
+    const next = (page.headers.get('link') ?? '').split(',').find((part) => part.includes('rel="next"'));
+    url = next?.match(/<([^>]+)>/)?.[1] ?? '';
+  }
+  return result;
+}
+
+async function addCommentOnce(number, marker, body) {
+  if ((await comments(number)).some((comment) => comment.body?.includes(marker))) return;
+  await request(`/repos/${repo}/issues/${number}/comments`, {method: 'POST', body: {body: `${body}\n\n${marker}`}});
+}
+
+async function reportAuthorizedIssue(number, code, message) {
+  const marker = `<!-- activity-log-automation:${number}:${code} -->`;
+  await addCommentOnce(number, marker, `Activity Log の自動処理を停止しました。\n\n理由: ${message}（${code}）\n\n実行記録: ${runUrl}`);
+}
+
+function git(args, extra = {}) {
+  return execFileSync('git', args, {cwd: rootDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...extra}).trim();
+}
+
+function gitWithToken(args) {
+  const extraHeader = `AUTHORIZATION: basic ${Buffer.from(`x-access-token:${token}`).toString('base64')}`;
+  git(['-c', `http.https://github.com/.extraheader=${extraHeader}`, ...args]);
+}
+
+async function pullRequestForBranch(branch) {
+  const {data} = await request(`/repos/${repo}/pulls?state=all&head=${owner}:${branch}&base=main&per_page=100`);
+  return data.find((pull) => pull.head.ref === branch) ?? null;
+}
+
+export function assertMonthContentMatchesTask(content, task) {
+  const [, month, day] = task.targetDate.match(/^\d{4}-(\d{2})-(\d{2})$/);
+  const heading = `## ${Number(month)}月${Number(day)}日 {/* #${task.targetDate} */}`;
+  const lines = content.split(/\r?\n/);
+  const start = lines.indexOf(heading);
+  if (start < 0) stop('unavailable', 'EXISTING_PR_TARGET_MISSING', '既存 PR に対象日の見出しがありません');
+  const entries = [];
+  for (let index = start + 1; index < lines.length && !lines[index].startsWith('## ') && lines[index] !== '</div>'; index += 1) {
+    if (lines[index].startsWith('- ')) entries.push(lines[index].slice(2));
+    else if (lines[index].trim()) stop('unavailable', 'EXISTING_PR_TARGET_INVALID', '既存 PR の対象日の記録形式が想定外です');
+  }
+  if (JSON.stringify(entries) !== JSON.stringify(task.activityEntries)) stop('unavailable', 'EXISTING_PR_CONTENT_MISMATCH', '既存 PR の活動記録が最新 Issue と一致しません');
+}
+
+async function assertPullRequestMatchesTask(pull, task, filePath) {
+  const {data: files} = await request(`/repos/${repo}/pulls/${pull.number}/files?per_page=100`);
+  if (files.length !== 1 || files[0].filename !== filePath) stop('unavailable', 'EXISTING_PR_DIFF_UNEXPECTED', '既存 PR の差分が Activity Log の対象月ファイルだけではありません');
+  const {data: file} = await request(`/repos/${repo}/contents/${filePath}?ref=${pull.head.sha}`);
+  if (file.encoding !== 'base64' || typeof file.content !== 'string') stop('unavailable', 'EXISTING_PR_CONTENT_UNAVAILABLE', '既存 PR の対象月ファイルを取得できません');
+  assertMonthContentMatchesTask(Buffer.from(file.content, 'base64').toString('utf8'), task);
+}
+
+async function createOrReusePullRequest(task, filePath, monthRecord, baseHead, number) {
+  const branch = `automation/activity-log-issue-${number}`;
+  let pull = await pullRequestForBranch(branch);
+  if (!pull) {
+    git(['fetch', '--no-tags', 'origin', 'main']);
+    const fetchedHead = git(['rev-parse', 'FETCH_HEAD']);
+    if (fetchedHead !== baseHead) stop('unavailable', 'REMOTE_MAIN_CHANGED', 'PR 作成前に main が更新されたため変更を提案しません');
+    git(['checkout', '-B', branch, 'FETCH_HEAD']);
+    const changed = git(['status', '--porcelain', '--', filePath]);
+    if (!changed) stop('failed', 'HANDLER_DID_NOT_CHANGE', 'Handler は更新済みと返しましたが対象ファイルの変更がありません');
+    git(['config', 'user.name', 'Activity Log Automation']);
+    git(['config', 'user.email', 'activity-log-automation[bot]@users.noreply.github.com']);
+    git(['add', '--', filePath]);
+    git(['commit', '-m', `Activity Log ${task.targetDate} を更新`]);
+    gitWithToken(['push', '--set-upstream', 'origin', branch]);
+    const created = await request(`/repos/${repo}/pulls`, {method: 'POST', body: {
+      title: `Activity Log ${task.targetDate} を更新`,
+      head: branch,
+      base: 'main',
+      body: `Issue #${number} の認可・入力・最新状態を検証し、Handler が対象月ファイルだけを更新しました。\n\n- 対象日: ${task.targetDate}\n- 更新ファイル: \`${filePath}\`\n- Issue: https://github.com/${repo}/issues/${number}\n- 実行: ${runUrl}`,
+    }});
+    pull = created.data;
+  }
+  if (pull.state !== 'open' || pull.base.ref !== 'main') stop('unavailable', 'EXISTING_PR_NOT_OPEN', '既存の自動生成 PR が open ではありません');
+  await assertPullRequestMatchesTask(pull, task, filePath);
+  return pull;
+}
+
+async function enableAutoMerge(pull) {
+  const query = 'mutation($id: ID!) { enablePullRequestAutoMerge(input: {pullRequestId: $id, mergeMethod: SQUASH}) { pullRequest { id state mergedAt } } }';
+  const result = await request('https://api.github.com/graphql', {method: 'POST', body: {query, variables: {id: pull.node_id}}});
+  if (result.data?.errors?.length) stop('unavailable', 'AUTO_MERGE_UNAVAILABLE', 'Pull Request の自動マージを有効化できません。リポジトリ設定・必須チェック・App 権限を確認してください');
+}
+
+async function waitForMerge(number) {
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    const pull = (await request(`/repos/${repo}/pulls/${number}`)).data;
+    if (pull.merged) return pull;
+    if (pull.state !== 'open') stop('unavailable', 'PR_CLOSED_UNMERGED', '自動生成 PR がマージされずに閉じられました');
+    await new Promise((resolve) => setTimeout(resolve, 10_000));
+  }
+  stop('unavailable', 'PR_MERGE_TIMEOUT', '必須チェック完了後の自動マージを時間内に確認できませんでした');
+}
+
+async function waitForPages(sha) {
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    const {data} = await request(`/repos/${repo}/actions/workflows/deploy.yml/runs?head_sha=${sha}&event=push&per_page=100`);
+    const run = data.workflow_runs?.find((item) => item.head_sha === sha && item.event === 'push');
+    if (run?.conclusion === 'failure' || run?.conclusion === 'cancelled') stop('unavailable', 'PAGES_DEPLOY_FAILED', `main 反映後の Pages build/deploy が ${run.conclusion} でした`);
+    if (run?.conclusion === 'success') {
+      const jobs = (await request(`/repos/${repo}/actions/runs/${run.id}/jobs?per_page=100`)).data.jobs ?? [];
+      if (jobs.some((job) => job.name === 'deploy' && job.conclusion === 'success')) return run;
+      if (jobs.some((job) => job.name === 'deploy' && ['failure', 'cancelled'].includes(job.conclusion))) stop('unavailable', 'PAGES_DEPLOY_FAILED', 'GitHub Pages deploy job が成功しませんでした');
+    }
+    await new Promise((resolve) => setTimeout(resolve, 10_000));
+  }
+  stop('unavailable', 'PAGES_DEPLOY_TIMEOUT', '対象コミットの Pages 公開成功を時間内に確認できませんでした');
+}
+
+async function completeIssue(number, task, pull, deployRun) {
+  const marker = `<!-- activity-log-automation:${number}:completed -->`;
+  await addCommentOnce(number, marker,
+    `Activity Log の更新が完了しました。\n\n- 対象日: ${task.targetDate}\n- Pull Request: ${pull.html_url}\n- GitHub Pages: ${deployRun.html_url}\n- 実行: ${runUrl}`);
+  await request(`/repos/${repo}/issues/${number}`, {method: 'PATCH', body: {state: 'closed', state_reason: 'completed'}});
+}
+
+async function run() {
+  const number = Number(process.env.ISSUE_NUMBER);
+  if (!token || !Number.isSafeInteger(number) || number < 1) stop('rejected', 'INPUT_INVALID', 'Issue 番号または実行トークンを確認できません');
+  const baseHead = git(['rev-parse', 'HEAD']);
+  const initial = await getIssue(number);
+  if (initial.pull_request || initial.state !== 'open' || typeof initial.title !== 'string' || !initial.title.startsWith(issuePrefix)) return;
+  const initialAuthorization = authorizeActivityLogIssue(initial, ['Yuu503']);
+  if (initialAuthorization.status !== 'authorized') return;
+
+  const {validation, monthRecord} = await validateLatest(number, baseHead);
+  if (validation.status === 'out_of_scope') return;
+  if (validation.status !== 'valid') {
+    await reportAuthorizedIssue(number, validation.reason.code, validation.reason.message);
+    return;
+  }
+  const task = validation.task;
+  const filePath = monthPath(task.targetDate);
+  const checkedOutMonth = await readFile(path.join(rootDir, filePath), 'utf8').catch((error) => error.code === 'ENOENT' ? null : Promise.reject(error));
+  if (checkedOutMonth !== monthRecord.content) {
+    await reportAuthorizedIssue(number, 'CHECKOUT_CONTENT_MISMATCH', '作業ツリーと GitHub 上の月次記録が一致しません。ローカル状態を変更せず停止しました');
+    return;
+  }
+  const handlerResult = await applyActivityLogTask(task, {
+    rootDir,
+    revalidate: async () => (await validateLatest(number, baseHead)).validation,
+  });
+  if (handlerResult.status === 'rejected' || handlerResult.status === 'unavailable' || handlerResult.status === 'failed') {
+    await reportAuthorizedIssue(number, handlerResult.reason.code, handlerResult.reason.message);
+    return;
+  }
+  if (handlerResult.status === 'unchanged') {
+    const branch = `automation/activity-log-issue-${number}`;
+    const pull = await pullRequestForBranch(branch);
+    if (!pull?.merged || !pull.merge_commit_sha || pull.base.ref !== 'main') {
+      await reportAuthorizedIssue(number, 'ALREADY_APPLIED_NEEDS_PUBLICATION_EVIDENCE', '同じ内容は main に存在しますが、対応するマージ済み PR を確認できないため Issue を close しません');
+      return;
+    }
+    await assertPullRequestMatchesTask(pull, task, filePath);
+    const mainRecord = await getMonthRecord(task.targetDate);
+    if (!mainRecord.exists) {
+      stop('unavailable', 'MERGED_CONTENT_NOT_ON_MAIN', '対象日の記録が main にあることを確認できません');
+    }
+    assertMonthContentMatchesTask(mainRecord.content, task);
+    const deployed = await waitForPages(pull.merge_commit_sha);
+    await completeIssue(number, task, pull, deployed);
+    return;
+  }
+
+  const pull = await createOrReusePullRequest(task, filePath, monthRecord, baseHead, number);
+  await enableAutoMerge(pull);
+  const merged = await waitForMerge(pull.number);
+  const deployed = await waitForPages(merged.merge_commit_sha);
+  await completeIssue(number, task, pull, deployed);
+}
+
+if (process.env.GITHUB_ACTIONS === 'true') {
+  run().catch(async (error) => {
+    const number = Number(process.env.ISSUE_NUMBER);
+    if (error.status && Number.isSafeInteger(number) && number > 0) {
+      try {
+        const issue = await getIssue(number);
+        if (issue.state === 'open' && issue.title?.startsWith(issuePrefix)
+          && authorizeActivityLogIssue(issue, ['Yuu503']).status === 'authorized') {
+          await reportAuthorizedIssue(number, error.code ?? 'AUTOMATION_STOPPED', error.message);
+        }
+      } catch { /* Preserve the original failure without unsafe fallback writes. */ }
+    }
+    process.stderr.write(`${error.message ?? 'Activity Log automation failed'}\n`);
+    process.exitCode = 1;
+  });
+}
+
