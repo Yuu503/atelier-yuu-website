@@ -37,11 +37,18 @@
   font-size: 0.95rem;
 }
 
-.heroCopy { max-width: 38rem; }
-.heroCopy .eyebrow { color: var(--site-black); }
+.heroCopy {
+  max-width: 38rem;
+  padding: clamp(1.25rem, 2.5vw, 2rem);
+  border-radius: var(--ifm-global-radius);
+  color: var(--site-hero-copy-text);
+  background-color: var(--site-hero-copy-background);
+}
+
+.heroCopy .eyebrow { color: inherit; }
 
 .hero h1 {
-  color: var(--site-black);
+  color: var(--site-hero-copy-text);
   margin: 0.4rem 0 0.75rem;
   font-size: clamp(2.4rem, 5vw, 3.5rem);
   letter-spacing: -0.04em;
@@ -79,11 +86,15 @@
   background: var(--site-white);
   border-color: var(--site-button-border);
 }
-.heroActions a:global(.button--outline) { color: var(--site-black); border-color: var(--site-black); }
-.heroActions a:global(.button--outline):hover { color: var(--site-white); background: var(--site-black); }
+.heroActions a:global(.button--outline) { color: var(--site-white); border-color: var(--site-white); }
+.heroActions a:global(.button--outline):hover {
+  color: var(--site-black);
+  background: var(--site-white);
+  border-color: var(--site-button-border);
+}
 .heroActions a:focus-visible {
-  outline-color: var(--site-focus-on-brand);
-  box-shadow: 0 0 0 2px var(--site-white);
+  outline-color: var(--site-white);
+  box-shadow: 0 0 0 2px var(--site-black);
 }
 
 .section { padding: clamp(2.5rem, 6vw, 4rem) 0; }
@@ -175,3 +186,4 @@
 @media (prefers-reduced-motion: reduce) {
   .card { transition: none; }
 }
+
