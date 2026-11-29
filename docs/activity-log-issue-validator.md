@@ -14,8 +14,9 @@ Validator は GitHub Issue の未信頼データを受け取り、対象外・�
 
 1. **分類**: タイトル接頭辞が `Activity Log 更新依頼 - ` でなければ `out_of_scope`。
 2. **認可**: GitHub API 等が返す信頼済み `issue.user.login` と、呼び出し元が信頼済み設定から渡す `allowedAuthorLogins` を照合。
-3. **構文検証**: 登録仕様のタイトル、必須見出し、値、日付、公開可否申告、箇条書きを検証。
-4. **状態検証**: open・closed を含む完全な Issue 一覧と対象日を含む月次正本を照合。
+3. **メタデータ検証**: GitHub Issue の `type.name` が `Operation`、`labels[].name` に `activity-log` と `automated` が含まれることを確認。
+4. **構文検証**: 登録仕様のタイトル、必須見出し、値、日付、公開可否申告、箇条書きを検証。
+5. **状態検証**: open・closed を含む完全な Issue 一覧と対象日を含む月次正本を照合。
 
 本文中の投稿者申告は認可に使いません。Issue の値をコマンド、プロンプト、ファイルパスとして実行・解釈しません。成功時の活動記録と情報源も未信頼テキストのままです。公開可否チェックは投稿者の申告書式を確認するだけで、内容の機密性や事実性を保証しません。
 
@@ -34,7 +35,9 @@ validateActivityLogIssue(issue, {
 });
 ```
 
-結果の `status` は `valid`、`out_of_scope`、`rejected`、`unavailable` のいずれかです。`reason.code` はプログラムが分岐できる安定コードです。`valid` の場合だけ `task` を利用します。認可設定、Issue 一覧の完全性、月次正本の状態を取得できない場合、成功にしません。
+結果の `status` は `valid`、`out_of_scope`、`rejected`、`unavailable` のいずれかです。`reason.code` はプログラムが分岐できる安定コードです。`valid` の場合だけ `task` を利用します。認可設定、Issue Type・ラベル、Issue 一覧の完全性、月次正本の状態を取得できない場合、成功にしません。
+
+Issue Type またはラベルのプロパティ自体がなければメタデータ取得不能として `unavailable`、GitHub が値を返したうえで Type が `Operation` でない、あるいは必須ラベルが欠落していれば `rejected` です。形式が想定外の場合も `unavailable` とします。ラベルは処理対象の分類にのみ使用し、認可には使いません。認可は引き続き `issue.user.login` と信頼済み許可リストで別に判定します。
 
 低レベルの `authorizeActivityLogIssue`、`validateActivityLogIssueInput`、`validateActivityLogIssueState` も個別テスト用に公開しています。これらの個別関数を実運用でつなぐ場合は、最終段階まで全て成功したことを確認してください。
 
@@ -53,7 +56,7 @@ validateActivityLogIssue(issue, {
 
 訂正時の「根拠のある訂正内容」の意味、必須の訂正根拠フィールド、月次記録との変更差分は登録仕様に機械判定可能な形で定義されていません。現実装は対象日の既存記録と通常の必須項目がそろうことだけを確認します。これは訂正内容の正当性を保証しません。訂正専用フィールドや根拠基準を追加する場合は、登録仕様・フォームと合わせて先に決定してください。
 
-Issue #10・#11 の技術検証と旧形式の #12・#13 は登録仕様の Activity Log 更新依頼ではないため、タイトル接頭辞によって `out_of_scope` になります。Issue #18 は現行形式の正常系 fixture の根拠として読み取り、テスト fixture には個人情報を含めず同じ契約形状の最小データを置いています。
+Issue #10・#11 の技術検証と旧形式の #12・#13 は登録仕様の Activity Log 更新依頼ではないため、タイトル接頭辞によって `out_of_scope` になります。Issue #18 は本文契約の正常系実例として確認しましたが、現行 GitHub メタデータは Type なし・ラベルなしであり、新しい実行要件には適合しません。テストでは本文を最小化した正常系 fixture に `Operation` と2ラベルを与えて新契約を検証します。Issue #18 と旧 Issue #10〜#13 への Type・ラベル追加は今回実施しません。必要であれば Handler 検証前に別途移行してください。
 
 ## 将来の Handler との境界
 

@@ -1,4 +1,6 @@
 const titlePrefix = 'Activity Log 更新依頼 - ';
+const requiredIssueType = 'Operation';
+const requiredLabels = ['activity-log', 'automated'];
 const headings = [
   '対象日（JST）',
   '依頼種別',
@@ -69,6 +71,27 @@ export function authorizeActivityLogIssue(issue, allowedAuthorLogins) {
     return result('rejected', 'authorization', 'UNAUTHORIZED_AUTHOR', '投稿者は許可リストにありません');
   }
   return {status: 'authorized', authorLogin: issue.user.login};
+}
+
+export function validateActivityLogIssueMetadata(issue) {
+  if (!Object.hasOwn(issue ?? {}, 'type') || !Object.hasOwn(issue ?? {}, 'labels')) {
+    return result('unavailable', 'metadata', 'ISSUE_METADATA_UNAVAILABLE', 'GitHub Issue Type またはラベルのメタデータを取得できません');
+  }
+  if (issue.type !== null && (typeof issue.type !== 'object' || typeof issue.type.name !== 'string')) {
+    return result('unavailable', 'metadata', 'ISSUE_TYPE_METADATA_INVALID', 'GitHub Issue Type のメタデータ形式を確認できません');
+  }
+  if (!Array.isArray(issue.labels) || issue.labels.some((label) => !label || typeof label !== 'object' || typeof label.name !== 'string')) {
+    return result('unavailable', 'metadata', 'ISSUE_LABEL_METADATA_INVALID', 'GitHub ラベルのメタデータ形式を確認できません');
+  }
+  if (issue.type?.name !== requiredIssueType) {
+    return result('rejected', 'metadata', 'ISSUE_TYPE_MISMATCH', 'Issue Type は Operation である必要があります');
+  }
+  const labels = new Set(issue.labels.map(({name}) => name));
+  const missing = requiredLabels.filter((label) => !labels.has(label));
+  if (missing.length) {
+    return {...result('rejected', 'metadata', 'REQUIRED_LABELS_MISSING', '必須ラベルが不足しています'), missing};
+  }
+  return {status: 'metadata_valid', issueType: requiredIssueType, labels: requiredLabels};
 }
 
 export function validateActivityLogIssueInput(issue) {
@@ -160,6 +183,8 @@ export function validateActivityLogIssue(issue, trustedContext) {
   }
   const authorization = authorizeActivityLogIssue(issue, trustedContext?.allowedAuthorLogins);
   if (authorization.status !== 'authorized') return authorization;
+  const metadata = validateActivityLogIssueMetadata(issue);
+  if (metadata.status !== 'metadata_valid') return metadata;
   const input = validateActivityLogIssueInput(issue);
   if (input.status !== 'parsed') return input;
   const state = validateActivityLogIssueState(input.task, {
@@ -172,6 +197,8 @@ export function validateActivityLogIssue(issue, trustedContext) {
     task: {
       issueNumber: issue.number,
       authorLogin: authorization.authorLogin,
+      issueType: metadata.issueType,
+      labels: metadata.labels,
       title: issue.title,
       ...state.task,
     },

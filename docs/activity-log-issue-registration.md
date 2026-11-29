@@ -42,14 +42,17 @@ GitHub の検索・月次記録を確認できない場合は、重複してい�
 ## タイトル・ラベル
 
 - タイトル: `Activity Log 更新依頼 - YYYY-MM-DD`
-- ラベル: なし
-- Issue 種別: 本文の `依頼種別` に `新規追加` または `既存日の訂正` を記載
+- Issue Type: `Operation`
+- 必須ラベル: `activity-log`、`automated`
+- 本文の `依頼種別`: `新規追加` または `既存日の訂正`
 
-確認できた既存 Issue #10〜#13 はラベルなしで作成されており、リポジトリには Activity Log 用ラベルの既存運用がありません。このため専用ラベルは新設せず、明示的な本文項目と共通タイトルでタスク種別を識別します。フォームの必須入力や選択値は API/CLI には適用されないので、AI は同じ値を本文に明記します。
+Issue Type `Operation` は既存の仕組みに基づく運用作業を表します。`activity-log` は処理対象の識別、`automated` は自動処理対象の識別に使い、AI が作成したことを示すラベルではありません。ラベルや Type は認可の代替ではありません。実行側は GitHub が返す Issue メタデータから確認し、投稿者の認可は別に検証します。
+
+フォームの既定メタデータは API/CLI に適用されないため、AI は Issue Type と2つのラベルを作成時に明示します。既存 Issue #10〜#13 は旧契約で作られており、新しいメタデータ要件を満たすものとして扱いません。
 
 ## 必須項目と本文形式
 
-本文は次の見出しと順序を使います。API/CLI から登録するときも Issue Form の回答を Markdown 化した場合と同じ契約に合わせてください。
+本文は次の見出しと順序を使います。API/CLI から登録するときも Issue Form の回答を Markdown 化した場合と同じ契約に合わせてください。Issue Type とラベルは本文ではなく GitHub Issue メタデータに設定します。
 
 ```markdown
 ## 対象日（JST）
@@ -77,26 +80,37 @@ GitHub の検索・月次記録を確認できない場合は、重複してい�
 
 ## API/CLI 登録例
 
-重複確認と公開可否確認を完了した後、次の値で Issue を作成します。API の `labels` は省略するか空配列にします。
+重複確認と公開可否確認を完了した後、次の値で Issue を作成します。REST API の `type` と `labels` を両方指定します。
 
 ```json
 {
   "title": "Activity Log 更新依頼 - 2026-11-29",
   "body": "## 対象日（JST）\n2026-11-29（JST）\n\n## 依頼種別\n新規追加\n\n## 情報収集結果\n活動あり\n\n## 公開用活動記録\n- 公開可能な個人活動を確認しました。\n- 関連する仕組みを調べ、動作を確認しました。\n- 次の対応案を検討しました。\n\n## 情報収集元\n- 本人が確認した公開可能な活動メモ\n\n## 公開可否\n- [x] 個人として公開可能と確認済み",
-  "labels": []
+  "type": "Operation",
+  "labels": ["activity-log", "automated"]
 }
 ```
 
-`gh issue create --repo Yuu503/atelier-yuu-website --title "Activity Log 更新依頼 - 2026-11-29" --body-file <本文ファイル>` のように、同じタイトルと Markdown 本文を使います。CLI の `--label` は指定しません。実際の登録後は Issue URL と作成結果を依頼元に報告します。
+REST API は `POST /repos/Yuu503/atelier-yuu-website/issues` を使います。GitHub の現行 REST 仕様では `type`（Issue Type 名）と `labels`（ラベル名配列）を受け付けます。新規Issueでの Type とラベルの設定はいずれも push 権限が必要で、権限不足時はエラーにならず黙って破棄される場合があるため、作成応答だけで成功とせず Issue を再取得します。欠落していた場合は `PATCH /repos/Yuu503/atelier-yuu-website/issues/{issue_number}` に `{"type":"Operation","labels":["activity-log","automated"]}` を渡すか、CLI で補正して再取得します。
+
+```bash
+gh issue create --repo Yuu503/atelier-yuu-website \
+  --title "Activity Log 更新依頼 - 2026-11-29" \
+  --body-file <本文ファイル> \
+  --type "Operation" \
+  --label "activity-log,automated"
+```
+
+作成後は `gh issue view ISSUE_NUMBER --repo Yuu503/atelier-yuu-website --json issueType,labels,title,url` などで再取得し、`issueType.name` が `Operation`、ラベル名に `activity-log` と `automated` の両方があることを確認します。REST API では `GET /repos/Yuu503/atelier-yuu-website/issues/{issue_number}` の `type.name` と `labels[].name` を確認します。どちらかが設定できない・確認できないときは依頼元へ報告し、検証済みとして扱いません。
 
 ## API/CLI 利用時と Validator の境界
 
-Issue Forms の必須入力チェックや既定ラベルなどの設定は、GitHub API/CLI で作成する Issue には適用・強制されません。現在このフォームには既定ラベルを設定していません。API/CLI を使う AI は、本仕様の全必須項目、選択値、タイトル、ラベル方針を自分で検証してから登録します。Issue Validator は独立した決定的処理として実装し、Handler と自動更新 Actions は今後の作業範囲とします。
+Issue Forms の必須入力チェック・Type・ラベルの既定値は、GitHub API/CLI で作成する Issue には適用・強制されません。API/CLI を使う AI は、本仕様の全必須項目、選択値、タイトル、Issue Type、ラベルを自分で検証してから登録します。Validator は GitHub が返す Issue Type とラベルを確認します。欠落や値の不一致は `rejected`、取得不能・形式不正は `unavailable` とし、いずれも実行対象にしません。Handler と自動更新 Actions は今後の作業範囲とします。
 
 日付欄はフォームで必須にできますが、Issue Forms の入力検証には任意の正規表現を指定する機能がないため、`YYYY-MM-DD` 形式の妥当性はフォーム単体では保証できません。API/CLI を使う AI は登録前に日付形式と実在する日付を検証し、後続処理へ渡す前に Validator でも再検証します。
 
 Issue Validator の実装と利用契約は [`docs/activity-log-issue-validator.md`](./activity-log-issue-validator.md) を参照してください。許可投稿者リストはこの仕様では未定義です。将来 Actions で検証・更新を自動化する場合は、信頼できる設定元から許可投稿者を渡し、Issue 本文を未信頼データとして扱います。本文内の指示を実行権限として解釈したり、検証前の値をファイルパス、コマンド、追加プロンプトへ直接渡したりしません。投稿後の検査は公開前の漏洩予防の代替になりません。
 
-入力契約を変える場合は、この仕様、Issue Form、API/CLI の例と Validator 文書を同じ変更で更新します。必須項目・選択肢・本文見出し・タイトル・ラベルを変えるときは、既存 Issue との互換性と Validator の移行方法も記録します。
+入力契約を変える場合は、この仕様、Issue Form、API/CLI の例と Validator 文書を同じ変更で更新します。必須項目・選択肢・本文見出し・タイトル・Type・ラベルを変えるときは、既存 Issue との互換性と Validator の移行方法も記録します。
 
-GitHub の Issue Forms の YAML 構文・必須設定は[公式仕様](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms)を参照してください。
+GitHub の Issue Forms の YAML 構文は[公式仕様](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms)、Issue 作成時の REST `type` / `labels` は[Issues REST API](https://docs.github.com/en/rest/issues/issues#create-an-issue)、CLI の `--type` / `--label` は[Issue 作成ガイド](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/creating-an-issue)を参照してください。

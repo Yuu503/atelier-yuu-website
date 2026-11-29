@@ -4,6 +4,7 @@ import {
   authorizeActivityLogIssue,
   validateActivityLogIssue,
   validateActivityLogIssueInput,
+  validateActivityLogIssueMetadata,
   validateActivityLogIssueState,
 } from '../scripts/activity-log-issue-validator.mjs';
 
@@ -11,6 +12,8 @@ const issue18Fixture = Object.freeze({
   number: 18,
   title: 'Activity Log 更新依頼 - 2026-11-28',
   user: Object.freeze({login: 'Yuu503'}),
+  type: Object.freeze({name: 'Operation'}),
+  labels: Object.freeze([{name: 'activity-log'}, {name: 'automated'}]),
   body: `## 対象日（JST）
 2026-11-28（JST）
 
@@ -50,8 +53,34 @@ test('Issue #18相当の登録契約を構造化タスクとして受け入れ�
   assert.equal(result.status, 'valid');
   assert.equal(result.task.targetDate, '2026-11-28');
   assert.equal(result.task.taskKind, '新規追加');
+  assert.equal(result.task.issueType, 'Operation');
+  assert.deepEqual(result.task.labels, ['activity-log', 'automated']);
   assert.equal(result.task.activityEntries.length, 3);
   assert.deepEqual(result.task.sources, ['公開リポジトリの記録']);
+});
+
+test('GitHubメタデータで Issue Type と必須ラベルを検証する', () => {
+  assert.equal(validateActivityLogIssueMetadata(issue18Fixture).status, 'metadata_valid');
+  assert.equal(validateActivityLogIssueMetadata(cloneIssue({type: null})).reason.code, 'ISSUE_TYPE_MISMATCH');
+  assert.equal(validateActivityLogIssueMetadata(cloneIssue({type: {name: 'Task'}})).reason.code, 'ISSUE_TYPE_MISMATCH');
+  assert.equal(validateActivityLogIssueMetadata(cloneIssue({labels: [{name: 'activity-log'}]})).reason.code, 'REQUIRED_LABELS_MISSING');
+  assert.deepEqual(validateActivityLogIssueMetadata(cloneIssue({labels: []})).missing, ['activity-log', 'automated']);
+});
+
+test('GitHubメタデータの欠落・取得不能は unavailable とする', () => {
+  const missingType = {...issue18Fixture};
+  delete missingType.type;
+  const missingLabels = {...issue18Fixture};
+  delete missingLabels.labels;
+  assert.equal(validateActivityLogIssueMetadata(missingType).reason.code, 'ISSUE_METADATA_UNAVAILABLE');
+  assert.equal(validateActivityLogIssueMetadata(missingLabels).reason.code, 'ISSUE_METADATA_UNAVAILABLE');
+  assert.equal(validateActivityLogIssueMetadata(cloneIssue({type: {}})).reason.code, 'ISSUE_TYPE_METADATA_INVALID');
+  assert.equal(validateActivityLogIssueMetadata(cloneIssue({labels: null})).reason.code, 'ISSUE_LABEL_METADATA_INVALID');
+});
+
+test('Issue の Type・ラベル不一致では構文が正しくても実行対象にしない', () => {
+  assert.equal(validateActivityLogIssue(cloneIssue({labels: []}), trustedContext).reason.code, 'REQUIRED_LABELS_MISSING');
+  assert.equal(validateActivityLogIssue(cloneIssue({type: null}), trustedContext).reason.code, 'ISSUE_TYPE_MISMATCH');
 });
 
 test('対象外タイトルを out_of_scope として分類する', () => {
