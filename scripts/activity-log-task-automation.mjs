@@ -416,13 +416,18 @@ async function run() {
 
   const pull = await createOrReusePullRequest(task, filePath, baseHead, number);
   await waitForRequiredBuild(pull.head.sha);
+  const currentPull = (await request(`/repos/${repo}/pulls/${pull.number}`)).data;
+  if (currentPull.state !== 'open' || currentPull.head.sha !== pull.head.sha
+    || currentPull.base.ref !== 'main' || currentPull.base.sha !== baseHead) {
+    stop('unavailable', 'PR_CHANGED_DURING_BUILD', '必須 build 後に PR の head または base が変わったため、自動マージを停止しました');
+  }
   const latestBeforeMerge = await validateLatest(number, baseHead);
   if (latestBeforeMerge.validation.status !== 'valid' || !sameActivityTask(task, latestBeforeMerge.validation.task)) {
     stop('unavailable', 'ISSUE_CHANGED_BEFORE_MERGE', 'PR の build 中に Issue の認可状態または公開用活動内容が変わったため、自動マージを停止しました');
   }
-  await assertPullRequestMatchesTask(pull, latestBeforeMerge.validation.task, filePath);
-  await enableAutoMerge(pull);
-  const merged = await waitForMerge(pull.number);
+  await assertPullRequestMatchesTask(currentPull, latestBeforeMerge.validation.task, filePath);
+  await enableAutoMerge(currentPull);
+  const merged = await waitForMerge(currentPull.number);
   const deployed = await waitForPages(merged.merge_commit_sha);
   const publicUrl = await verifyPublicActivity(task);
   await completeIssue(number, task, pull, deployed, publicUrl);
