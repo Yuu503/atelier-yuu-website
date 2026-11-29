@@ -232,6 +232,31 @@ async function enableAutoMerge(pull) {
   }
 }
 
+async function waitForRequiredBuild(headSha) {
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    const {data} = await request(`/repos/${repo}/actions/workflows/deploy.yml/runs?head_sha=${headSha}&event=pull_request&per_page=100`);
+    const run = data.workflow_runs?.find((item) => item.head_sha === headSha && item.event === 'pull_request');
+    if (run?.conclusion === 'failure' || run?.conclusion === 'cancelled') {
+      stop('unavailable', 'PR_BUILD_FAILED', `自動生成 PR の必須 build が ${run.conclusion} でした`);
+    }
+    if (run?.conclusion === 'success') {
+      const jobs = (await request(`/repos/${repo}/actions/runs/${run.id}/jobs?per_page=100`)).data.jobs ?? [];
+      const build = jobs.find((job) => job.name === 'build');
+      if (build?.conclusion === 'success') return run;
+      if (build?.conclusion === 'failure' || build?.conclusion === 'cancelled') {
+        stop('unavailable', 'PR_BUILD_FAILED', `自動生成 PR の必須 build が ${build.conclusion} でした`);
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 10_000));
+  }
+  stop('unavailable', 'PR_BUILD_TIMEOUT', '自動生成 PR の必須 build を時間内に確認できませんでした');
+}
+
+function sameActivityTask(left, right) {
+  return left.targetDate === right.targetDate
+    && JSON.stringify(left.activityEntries) === JSON.stringify(right.activityEntries);
+}
+
 async function requiredBuildSucceeded(headSha) {
   const {data} = await request(`/repos/${repo}/actions/workflows/deploy.yml/runs?head_sha=${headSha}&event=pull_request&per_page=100`);
   const run = data.workflow_runs?.find((item) => item.head_sha === headSha && item.event === 'pull_request' && item.conclusion === 'success');
@@ -390,6 +415,12 @@ async function run() {
   }
 
   const pull = await createOrReusePullRequest(task, filePath, baseHead, number);
+  await waitForRequiredBuild(pull.head.sha);
+  const latestBeforeMerge = await validateLatest(number, baseHead);
+  if (latestBeforeMerge.validation.status !== 'valid' || !sameActivityTask(task, latestBeforeMerge.validation.task)) {
+    stop('unavailable', 'ISSUE_CHANGED_BEFORE_MERGE', 'PR の build 中に Issue の認可状態または公開用活動内容が変わったため、自動マージを停止しました');
+  }
+  await assertPullRequestMatchesTask(pull, latestBeforeMerge.validation.task, filePath);
   await enableAutoMerge(pull);
   const merged = await waitForMerge(pull.number);
   const deployed = await waitForPages(merged.merge_commit_sha);
