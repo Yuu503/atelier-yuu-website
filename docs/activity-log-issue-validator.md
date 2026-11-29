@@ -60,9 +60,9 @@ validateActivityLogIssue(issue, {
 
 Issue #10・#11 の技術検証と旧形式の #12・#13 は登録仕様の Activity Log 更新依頼ではないため、タイトル接頭辞によって `out_of_scope` になります。Issue #18 は旧 Markdown 見出しと Type なし・ラベルなしの履歴であり、Issue Form から作成する現行契約には適合しません。テストは Issue Form が生成する見出しに合わせた独立 fixture で新契約を検証します。Issue #18 と旧 Issue #10〜#13 は今回変更しません。必要であれば Handler 検証前に別途移行してください。
 
-## 将来の Handler との境界
+## Handler との境界
 
-Validator 成功は実行権限や更新完了を意味しません。将来の Handler は処理直前に投稿者・Issue 内容・外部状態を再取得して再検証し、複数実行の競合を防ぐ排他制御と、再実行しても二重反映しない冪等性を実装してください。取得と更新の間に Issue、月次記録、許可設定が変化しうるため、検証結果だけを長期間キャッシュして実行してはいけません。
+Validator 成功は実行権限や更新完了を意味しません。呼び出し元は [`Activity Log Task Handler`](./activity-log-task-handler.md) を使う場合、書込直前に投稿者・Issue 内容・外部状態を再取得し、Validator の `valid` 結果を渡します。ローカル排他、再検証、競合検出、冪等性の実装詳細と GitHub Actions における将来の分散競合対策は Handler 文書を参照してください。Issue・月次記録・許可設定の状態を長期間キャッシュして実行してはいけません。
 
 ## 開発時の確認
 

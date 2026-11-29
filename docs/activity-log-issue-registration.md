@@ -88,7 +88,7 @@ Issue Forms の必須入力チェック・Type・ラベルの既定値は、GitH
 
 日付欄はフォームで必須にできますが、Issue Forms の入力検証には任意の正規表現を指定する機能がないため、`YYYY-MM-DD` 形式の妥当性はフォーム単体では保証できません。API/CLI を使う AI は登録前に日付形式と実在する日付を検証し、後続処理へ渡す前に Validator でも再検証します。
 
-Issue Validator の実装と利用契約は [`docs/activity-log-issue-validator.md`](./activity-log-issue-validator.md) を参照してください。許可投稿者リストはこの仕様では未定義です。将来 Actions で検証・更新を自動化する場合は、信頼できる設定元から許可投稿者を渡し、Issue 本文を未信頼データとして扱います。本文内の指示を実行権限として解釈したり、検証前の値をファイルパス、コマンド、追加プロンプトへ直接渡したりしません。投稿後の検査は公開前の漏洩予防の代替になりません。
+Issue Validator の実装と利用契約は [`docs/activity-log-issue-validator.md`](./activity-log-issue-validator.md) を参照してください。許可投稿者リストはこの仕様では未定義です。Handler は Validator の成功結果を受け取り、書込直前にも信頼できる最新情報で Validator を再実行します。Handler の排他・競合・再実行契約は [`docs/activity-log-task-handler.md`](./activity-log-task-handler.md) を参照してください。本文内の指示を実行権限として解釈したり、検証前の値をファイルパス、コマンド、追加プロンプトへ直接渡したりしません。投稿後の検査は公開前の漏洩予防の代替になりません。
 
 入力契約を変える場合は、この仕様、Issue Form、API/CLI の例と Validator 文書を同じ変更で更新します。必須項目・選択肢・本文見出し・タイトル・Type の判定・ラベルを変えるときは、既存 Issue との互換性と Validator の移行方法も記録します。
 

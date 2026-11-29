@@ -43,6 +43,7 @@ npm run build
 - `scripts/activity-log-data.mjs`, `scripts/prepare-activity-log.mjs`: 月次Markdownの読み込み・検証とトップページ用データの生成。
 - `.github/ISSUE_TEMPLATE/activity-log.yml`: Activity Log更新依頼のフォームと入力契約の正本。フォームの既定 Type `Operation` とAIの必須登録条件は異なります。API/CLIでTypeを設定できない場合も省略して実際に登録し、登録後にタイトル・本文・必須ラベルを再取得確認します。AIの登録条件・手順は `docs/activity-log-issue-registration.md` を参照してください。
 - `scripts/activity-log-issue-validator.mjs`: Issueの認可・入力・状態を決定的に検証する処理。仕様は [`docs/activity-log-issue-validator.md`](docs/activity-log-issue-validator.md)、単体テストは `npm test`。
+- `scripts/activity-log-task-handler.mjs`: Validatorの構造化タスクを月次Markdownへ反映する処理。最新Issue状態の再検証関数を必須とし、詳細な入力・競合・訂正の境界は [`docs/activity-log-task-handler.md`](docs/activity-log-task-handler.md) を参照してください。
 
 プロフィールや活動の事実を推測で追加せず、個人として公開可能な内容だけを掲載します。業務情報、顧客情報、機密情報、守秘義務の対象は掲載しません。
 
