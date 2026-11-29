@@ -221,8 +221,34 @@ async function enableAutoMerge(pull) {
   const query = 'mutation($id: ID!) { enablePullRequestAutoMerge(input: {pullRequestId: $id, mergeMethod: SQUASH}) { pullRequest { id state mergedAt } } }';
   const result = await request('https://api.github.com/graphql', {method: 'POST', body: {query, variables: {id: pull.node_id}}});
   if (result.data?.errors?.length || !result.data?.data?.enablePullRequestAutoMerge?.pullRequest) {
+    if (result.data?.errors?.some((error) => error.message?.includes('clean status'))) {
+      await mergeCleanPullRequest(pull.number, pull.head.sha);
+      return;
+    }
     stop('unavailable', 'AUTO_MERGE_UNAVAILABLE', 'Pull Request の自動マージを有効化できません。リポジトリ設定・必須チェック・App 権限を確認してください');
   }
+}
+
+async function requiredBuildSucceeded(headSha) {
+  const {data} = await request(`/repos/${repo}/actions/workflows/deploy.yml/runs?head_sha=${headSha}&event=pull_request&per_page=100`);
+  const run = data.workflow_runs?.find((item) => item.head_sha === headSha && item.event === 'pull_request' && item.conclusion === 'success');
+  if (!run) return false;
+  const jobs = (await request(`/repos/${repo}/actions/runs/${run.id}/jobs?per_page=100`)).data.jobs ?? [];
+  return jobs.some((job) => job.name === 'build' && job.conclusion === 'success');
+}
+
+async function mergeCleanPullRequest(number, expectedHead) {
+  const pull = (await request(`/repos/${repo}/pulls/${number}`)).data;
+  const [mainHead, buildSucceeded] = await Promise.all([getMainHead(), requiredBuildSucceeded(expectedHead)]);
+  if (pull.state !== 'open' || pull.head.sha !== expectedHead || pull.base.sha !== mainHead
+    || pull.mergeable !== true || pull.mergeable_state !== 'clean' || !buildSucceeded) {
+    stop('unavailable', 'CLEAN_PR_REQUIREMENTS_UNCONFIRMED', 'PR は自動マージ設定後に mergeable になりましたが、最新 main と必須 build を確認できずマージを停止しました');
+  }
+  const {data} = await request(`/repos/${repo}/pulls/${number}/merge`, {
+    method: 'PUT',
+    body: {sha: expectedHead, merge_method: 'squash'},
+  });
+  if (data?.merged !== true) stop('unavailable', 'PR_MERGE_REJECTED', 'Required checks を迂回せずに PR をマージできませんでした');
 }
 
 async function waitForMerge(number) {
