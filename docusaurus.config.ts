@@ -171,13 +171,13 @@ const config: Config = {
             {label: 'Methodology', to: '/docs/methodology'},
             {label: 'Research', to: '/docs/research'},
             {label: 'Activity Log', to: '/docs/activity-log'},
+            {label: 'About', to: '/docs/about'},
           ],
         },
         {
           title: 'Information',
           items: [
             {label: 'Overview', to: '/docs/overview'},
-            {label: 'About', to: '/docs/about'},
             {label: 'Site Guide', to: '/docs/site-guide'},
             {label: 'Contact', to: '/docs/contact'},
           ],
@@ -190,15 +190,6 @@ const config: Config = {
             {label: 'Terms of Use', to: '/docs/terms-of-use'},
             {label: 'Copyright & License', to: '/docs/copyright-license'},
             {label: 'Website Management', to: '/docs/site-policy'},
-          ],
-        },
-        {
-          title: 'Links',
-          items: [
-            {
-              label: 'GitHub',
-              href: 'https://github.com/Yuu503',
-            },
           ],
         },
       ],
