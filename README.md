@@ -4,7 +4,9 @@
 > 更新日: 2026-11-30
 > 作成者: Codex
 
-`https://atelier-yuu.dev/` で公開する個人サイトです。個人の考え方、方法、調査・実践、公開可能な活動を日本語中心で紹介し、自己紹介や学びの振り返りに活用します。サイトの概要は [`docs/overview.md`](docs/overview.md)、訪問者向けの案内は [`docs/site-guide.md`](docs/site-guide.md) を参照してください。
+`https://atelier-yuu.dev/` で公開する個人サイトです。個人の考え方、方法、調査・実践、公開可能な活動を日本語中心で紹介し、自己紹介や学びの振り返りに活用します。サイトの概要は [`content/overview.md`](content/overview.md)、訪問者向けの案内は [`content/site-guide.md`](content/site-guide.md) を参照してください。
+
+Webサイトに掲載するMarkdown/MDXは `content/` に置きます。`docs/` は設計書・実装仕様・開発規約・運用手順書の保存先で、Docusaurusのページ生成対象外です。公開リポジトリのため、どちらにも機密情報を保存しません。
 
 ## 必要な環境
 
@@ -35,11 +37,11 @@ npm run build
 
 ## コンテンツとActivity Logの更新
 
-- `docs/about.md`, `docs/philosophy.md`, `docs/methodology.md`, `docs/research.md`: 主要コンテンツ
-- `docs/privacy-policy.md`, `docs/cookie-policy.md`, `docs/terms-of-use.md`, `docs/copyright-license.md`, `docs/site-policy.md`, `docs/contact.md`: サイト運営情報
+- `content/about.md`, `content/philosophy.md`, `content/methodology.md`, `content/research.md`: 主要コンテンツ
+- `content/privacy-policy.md`, `content/cookie-policy.md`, `content/terms-of-use.md`, `content/copyright-license.md`, `content/site-policy.md`, `content/contact.md`: サイト運営情報
 - `AI-INDEX.md`: AI向けコンテンツ索引
-- `docs/task-management.md`, `docs/task-management-validation.md`: Methodology・Researchに属するタスク管理の考え方と技術検証
-- `docs/activity-log/YYYY/YYYY-MM.md`: Activity Logの月次正本。記録がある日の箇条書きを編集します。
+- `content/task-management.md`, `content/task-management-validation.md`: Methodology・Researchに属するタスク管理の考え方と技術検証
+- `content/activity-log/YYYY/YYYY-MM.md`: Activity Logの月次正本。記録がある日の箇条書きを編集します。
 - `scripts/activity-log-data.mjs`, `scripts/prepare-activity-log.mjs`: 月次Markdownの読み込み・検証とトップページ用データの生成。
 - `.github/ISSUE_TEMPLATE/activity-log.yml`: Activity Log更新依頼のフォームと入力契約の正本。フォームの既定 Type `Operation` とAIの必須登録条件は異なります。API/CLIでTypeを設定できない場合も省略して実際に登録し、登録後にタイトル・本文・必須ラベルを再取得確認します。AIの登録条件・手順は `docs/activity-log-issue-registration.md` を参照してください。
 - `scripts/activity-log-issue-validator.mjs`: Issueの認可・入力・状態を決定的に検証する処理。仕様は [`docs/activity-log-issue-validator.md`](docs/activity-log-issue-validator.md)、単体テストは `npm test`。
@@ -47,6 +49,6 @@ npm run build
 
 プロフィールや活動の事実を推測で追加せず、個人として公開可能な内容だけを掲載します。業務情報、顧客情報、機密情報、守秘義務の対象は掲載しません。
 
-Activity Logの書式と追加・訂正方法は [`docs/activity-log.md`](docs/activity-log.md) を参照してください。活動のない日には見出しを追加せず、情報を取得できない場合は記録を作らず実行側へ報告します。
+Activity Logの公開ページは [`content/activity-log.md`](content/activity-log.md)、記録規約と運用手順は `docs/activity-log-guidelines.md` を参照してください。活動のない日には見出しを追加せず、情報を取得できない場合は記録を作らず実行側へ報告します。
 
 このリポジトリは MIT License で提供します。

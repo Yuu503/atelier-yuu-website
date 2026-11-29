@@ -47,7 +47,7 @@ function safeEntry(value) {
 function monthPathFor(rootDir, date) {
   const [year, month] = date.split('-');
   const root = path.resolve(rootDir);
-  const target = path.resolve(root, 'docs', 'activity-log', year, `${year}-${month}.md`);
+  const target = path.resolve(root, 'content', 'activity-log', year, `${year}-${month}.md`);
   const relative = path.relative(root, target);
   if (relative.startsWith('..') || path.isAbsolute(relative)) return null;
   return {root, target, year, month};
@@ -182,7 +182,7 @@ export async function applyActivityLogTask(task, {rootDir, revalidate} = {}) {
   const paths = monthPathFor(rootDir, task.targetDate);
   if (!paths) return result('rejected', 'TARGET_PATH_INVALID', '対象月のパスがリポジトリ外になります');
 
-  const activityRoot = path.join(paths.root, 'docs', 'activity-log');
+  const activityRoot = path.join(paths.root, 'content', 'activity-log');
   const yearPath = path.join(activityRoot, paths.year);
   let yearStat;
   try { yearStat = await stat(yearPath); } catch { return result('unavailable', 'TARGET_YEAR_UNAVAILABLE', '対象年の Activity Log フォルダーを確認できません'); }

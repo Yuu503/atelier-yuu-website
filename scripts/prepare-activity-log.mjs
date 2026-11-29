@@ -11,7 +11,7 @@ if (errors.length > 0) {
 
 const generatedDirectory = path.resolve('src/generated');
 const generatedPath = path.join(generatedDirectory, 'activity-log.ts');
-const activityLogDirectory = path.resolve('docs/activity-log');
+const activityLogDirectory = path.resolve('content/activity-log');
 const latestActivityUrl = records[0]?.href ?? '/docs/activity-log';
 const activityLogMonths = monthFiles
   .map((file) => {
@@ -26,7 +26,7 @@ const recentActivities = records.slice(0, 3).map(({date, href, notes}) => ({
   summary: notes[0],
 }));
 const source = [
-  '// Generated from docs/activity-log. Do not edit by hand.',
+  '// Generated from content/activity-log. Do not edit by hand.',
   `export const latestActivityUrl = ${JSON.stringify(latestActivityUrl)};`,
   `export const activityLogMonths = ${JSON.stringify(activityLogMonths, null, 2)} as const;`,
   `export const recentActivities = ${JSON.stringify(recentActivities, null, 2)} as const;`,

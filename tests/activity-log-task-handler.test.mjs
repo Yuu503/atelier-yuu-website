@@ -34,9 +34,9 @@ const issue = Object.freeze({
 
 async function setup(t) {
   const rootDir = await mkdtemp(path.join(os.tmpdir(), 'activity-log-handler-'));
-  await mkdir(path.join(rootDir, 'docs', 'activity-log', '2026'), {recursive: true});
+  await mkdir(path.join(rootDir, 'content', 'activity-log', '2026'), {recursive: true});
   t.after(() => rm(rootDir, {recursive: true, force: true}));
-  return {rootDir, monthPath: path.join(rootDir, 'docs', 'activity-log', '2026', '2026-11.md')};
+  return {rootDir, monthPath: path.join(rootDir, 'content', 'activity-log', '2026', '2026-11.md')};
 }
 
 function validated(taskIssue = issue, monthExists = false, overrides = {}) {
@@ -118,7 +118,7 @@ test('新しい月次ファイルを作成し、日付から対象月を決定�
   const task = validated(decemberIssue).task;
   const result = await applyActivityLogTask(task, {rootDir, revalidate: revalidator(decemberIssue)});
   assert.equal(result.status, 'updated');
-  assert.equal(result.path, 'docs/activity-log/2026/2026-12.md');
+  assert.equal(result.path, 'content/activity-log/2026/2026-12.md');
   const created = await readFile(path.join(rootDir, result.path), 'utf8');
   assert.match(created, /title: 2026年12月/);
   assert.match(created, /## 12月1日 \{\/\* #2026-12-01 \*\/\}/);
@@ -126,7 +126,7 @@ test('新しい月次ファイルを作成し、日付から対象月を決定�
 
 test('対象日が別の月次ファイルにある場合は月跨ぎ重複として拒否する', async (t) => {
   const {rootDir} = await setup(t);
-  const novemberPath = path.join(rootDir, 'docs', 'activity-log', '2026', '2026-11.md');
+  const novemberPath = path.join(rootDir, 'content', 'activity-log', '2026', '2026-11.md');
   await writeFile(novemberPath, `---\ntitle: 2026年11月\n---\n\n<div className="activityLogMonth">\n\n## 12月1日 {/* #2026-12-01 */}\n\n- 誤った月の記録。\n\n</div>\n`);
   const decemberIssue = {...issue, number: 903, title: 'Activity Log 更新依頼 - 2026-12-01', body: issue.body.replaceAll('2026-11-29', '2026-12-01')};
   const result = await applyActivityLogTask(validated(decemberIssue).task, {rootDir, revalidate: revalidator(decemberIssue)});

@@ -7,7 +7,7 @@ import type * as Preset from '@docusaurus/preset-classic';
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
 
 function findLatestActivityDoc(): string {
-  const activityLogDirectory = path.resolve('docs/activity-log');
+  const activityLogDirectory = path.resolve('content/activity-log');
   const years = readdirSync(activityLogDirectory, {withFileTypes: true})
     .filter((entry) => entry.isDirectory() && /^\d{4}$/.test(entry.name))
     .map((entry) => entry.name)
@@ -102,6 +102,8 @@ const config: Config = {
       'classic',
       {
         docs: {
+          path: 'content',
+          routeBasePath: 'docs',
           sidebarPath: './sidebars.ts',
         },
         blog: false,
@@ -117,6 +119,7 @@ const config: Config = {
       '@docusaurus/plugin-client-redirects',
       {
         redirects: [
+          {from: '/docs/activity-log-guidelines', to: '/docs/activity-log'},
           {from: '/blog', to: latestActivityDoc},
           {from: '/blog/page/2', to: '/docs/activity-log/2026/2026-10'},
           {from: ['/blog/archive', '/blog/tags'], to: latestActivityDoc},

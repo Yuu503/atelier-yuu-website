@@ -10,11 +10,11 @@ displayed_sidebar: activityLogSidebar
 > 更新日: 2026-11-30
 > 作成者: Codex
 
-Activity Log は、個人として公開できる活動を月単位で蓄積する活動台帳です。正本は `docs/activity-log/YYYY/YYYY-MM.md` の月次Markdownです。日単位のブログ記事や別の手入力データは作成しません。
+Activity Log は、個人として公開できる活動を月単位で蓄積する活動台帳です。正本は `content/activity-log/YYYY/YYYY-MM.md` の月次Markdownです。日単位のブログ記事や別の手入力データは作成しません。
 
 ## データ形式
 
-- 1か月につき1つの `YYYY-MM.md` を、その年のフォルダーに置きます。例: `docs/activity-log/2026/2026-11.md`。
+- 1か月につき1つの `YYYY-MM.md` を、その年のフォルダーに置きます。例: `content/activity-log/2026/2026-11.md`。
 - front matter は `title: YYYY年M月` とし、本文には活動がある日だけを日付降順で記載します。
 - 日付は `## M月D日 {/* #YYYY-MM-DD */}` の見出しで表し、JSTの年月日を使います。ISO形式のアンカーは安定した日付キーで、Recent Activityから該当箇所へリンクします。
 - 活動内容は箇条書きで1日3行程度を目安にします。実施・確認・検討を区別し、予定や推測を実績として書きません。

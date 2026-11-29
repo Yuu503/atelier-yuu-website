@@ -4,7 +4,7 @@
 > 更新日: 2026-11-30
 > 作成者: Codex
 
-この文書は、Activity Log 更新依頼を実行側へ渡す前に検証する、AIを使わない決定的な処理の契約を定めます。入力契約の正本は[Activity Log 更新依頼 Issue の登録仕様](./activity-log-issue-registration.md)、月次記録の正本は `docs/activity-log/YYYY/YYYY-MM.md` です。
+この文書は、Activity Log 更新依頼を実行側へ渡す前に検証する、AIを使わない決定的な処理の契約を定めます。入力契約の正本は[Activity Log 更新依頼 Issue の登録仕様](./activity-log-issue-registration.md)、月次記録の正本は `content/activity-log/YYYY/YYYY-MM.md` です。
 
 ## 責務と境界
 

@@ -77,7 +77,7 @@ async function getMainHead() {
 
 function monthPath(date) {
   const [year, month] = date.split('-');
-  return `docs/activity-log/${year}/${year}-${month}.md`;
+  return `content/activity-log/${year}/${year}-${month}.md`;
 }
 
 async function getMonthRecord(date) {

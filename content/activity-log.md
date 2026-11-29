@@ -7,7 +7,7 @@ displayed_sidebar: activityLogSidebar
 # 活動記録
 
 > 作成日: 2026-11-28
-> 更新日: 2026-11-29
+> 更新日: 2026-11-30
 > 作成者: Codex
 
 import ActivityLogMonths from '@site/src/components/ActivityLogMonths';
@@ -16,7 +16,7 @@ import ActivityLogMonths from '@site/src/components/ActivityLogMonths';
 
 記録は義務ではありません。特に記録することがない日は投稿しません。業務・顧客・機密情報や守秘義務の対象となる内容は掲載せず、個人として公開できる活動だけを扱います。
 
-記録の追加・訂正方法は[Activity Log の記録・更新規約](./activity-log-guidelines)をご覧ください。
+個人として公開できる活動を確認したうえで、記録を掲載しています。
 
 ## 月ごとの活動記録
 

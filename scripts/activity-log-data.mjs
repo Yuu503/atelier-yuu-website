@@ -1,7 +1,7 @@
 import {readdir, readFile} from 'node:fs/promises';
 import path from 'node:path';
 
-const activityLogDirectory = path.resolve('docs/activity-log');
+const activityLogDirectory = path.resolve('content/activity-log');
 
 function isValidDate(date) {
   const [year, month, day] = date.split('-').map(Number);
@@ -123,7 +123,7 @@ export async function loadActivityLog() {
   try {
     yearDirectories = await readdir(activityLogDirectory, {withFileTypes: true});
   } catch (error) {
-    return {errors: [`docs/activity-log を読み込めません: ${error.message}`], records, monthFiles};
+    return {errors: [`content/activity-log を読み込めません: ${error.message}`], records, monthFiles};
   }
 
   for (const yearDirectory of yearDirectories) {
