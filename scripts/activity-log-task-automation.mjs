@@ -99,8 +99,11 @@ async function validateLatest(number, expectedHead) {
   if (issue.state !== 'open') stop('unavailable', 'ISSUE_NOT_OPEN', '対象 Issue が open ではないため処理を停止しました');
   const issueType = await getIssueType(issue);
   let monthRecord;
-  if (typeof issue.title === 'string' && issue.title.startsWith(issuePrefix)) {
-    monthRecord = await getMonthRecord(issue.title.slice(issuePrefix.length));
+  const targetDate = typeof issue.title === 'string' && issue.title.startsWith(issuePrefix)
+    ? issue.title.slice(issuePrefix.length)
+    : '';
+  if (/^\d{4}-\d{2}-\d{2}$/u.test(targetDate)) {
+    monthRecord = await getMonthRecord(targetDate);
   } else {
     monthRecord = {available: true, exists: false};
   }
