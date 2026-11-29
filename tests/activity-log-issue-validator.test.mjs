@@ -61,7 +61,8 @@ test('Issue Form と同じ本文契約を構造化タスクとして受け入れ
 
 test('GitHubメタデータで Issue Type と必須ラベルを検証する', () => {
   assert.equal(validateActivityLogIssueMetadata(formEquivalentIssueFixture).status, 'metadata_valid');
-  assert.equal(validateActivityLogIssueMetadata(cloneIssue({type: null})).reason.code, 'ISSUE_TYPE_MISMATCH');
+  assert.equal(validateActivityLogIssueMetadata(cloneIssue({type: null})).status, 'metadata_valid');
+  assert.equal(validateActivityLogIssueMetadata(cloneIssue({type: null})).issueType, null);
   assert.equal(validateActivityLogIssueMetadata(cloneIssue({type: {name: 'Task'}})).reason.code, 'ISSUE_TYPE_MISMATCH');
   assert.equal(validateActivityLogIssueMetadata(cloneIssue({labels: [{name: 'activity-log'}]})).reason.code, 'REQUIRED_LABELS_MISSING');
   assert.deepEqual(validateActivityLogIssueMetadata(cloneIssue({labels: []})).missing, ['activity-log', 'automated']);
@@ -80,7 +81,10 @@ test('GitHubメタデータの欠落・取得不能は unavailable とする', (
 
 test('Issue の Type・ラベル不一致では構文が正しくても実行対象にしない', () => {
   assert.equal(validateActivityLogIssue(cloneIssue({labels: []}), trustedContext).reason.code, 'REQUIRED_LABELS_MISSING');
-  assert.equal(validateActivityLogIssue(cloneIssue({type: null}), trustedContext).reason.code, 'ISSUE_TYPE_MISMATCH');
+  const noType = validateActivityLogIssue(cloneIssue({type: null}), trustedContext);
+  assert.equal(noType.status, 'valid');
+  assert.equal(noType.task.issueType, null);
+  assert.equal(validateActivityLogIssue(cloneIssue({type: {name: 'Bug'}}), trustedContext).reason.code, 'ISSUE_TYPE_MISMATCH');
 });
 
 test('対象外タイトルを out_of_scope として分類する', () => {

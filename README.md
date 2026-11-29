@@ -1,7 +1,7 @@
 # Atelier Yuu のウェブサイト
 
 > 作成日: 2026-11-28
-> 更新日: 2026-11-29
+> 更新日: 2026-11-30
 > 作成者: Codex
 
 `https://atelier-yuu.dev/` で公開する個人サイトです。個人の考え方、方法、調査・実践、公開可能な活動を日本語中心で紹介し、自己紹介や学びの振り返りに活用します。サイトの概要は [`docs/overview.md`](docs/overview.md)、訪問者向けの案内は [`docs/site-guide.md`](docs/site-guide.md) を参照してください。
@@ -41,7 +41,7 @@ npm run build
 - `docs/task-management.md`, `docs/task-management-validation.md`: Methodology・Researchに属するタスク管理の考え方と技術検証
 - `docs/activity-log/YYYY/YYYY-MM.md`: Activity Logの月次正本。記録がある日の箇条書きを編集します。
 - `scripts/activity-log-data.mjs`, `scripts/prepare-activity-log.mjs`: 月次Markdownの読み込み・検証とトップページ用データの生成。
-- `.github/ISSUE_TEMPLATE/activity-log.yml`: Activity Log更新依頼のフォームと入力契約の正本。AIの登録条件・API/CLI手順は `docs/activity-log-issue-registration.md` を参照し、登録時はフォームYAMLを直接読みます。
+- `.github/ISSUE_TEMPLATE/activity-log.yml`: Activity Log更新依頼のフォームと入力契約の正本。フォームの既定 Type `Operation` とAIの必須登録条件は異なります。API/CLIでTypeを設定できない場合も省略して実際に登録し、登録後にタイトル・本文・必須ラベルを再取得確認します。AIの登録条件・手順は `docs/activity-log-issue-registration.md` を参照してください。
 - `scripts/activity-log-issue-validator.mjs`: Issueの認可・入力・状態を決定的に検証する処理。仕様は [`docs/activity-log-issue-validator.md`](docs/activity-log-issue-validator.md)、単体テストは `npm test`。
 
 プロフィールや活動の事実を推測で追加せず、個人として公開可能な内容だけを掲載します。業務情報、顧客情報、機密情報、守秘義務の対象は掲載しません。
