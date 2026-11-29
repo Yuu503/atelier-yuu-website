@@ -15,12 +15,12 @@ permissions:
   issues: read
 
 concurrency:
-  group: activity-log-automation-${{ github.event.issue.number || inputs['issue-number'] || github.run_id }}
+  group: activity-log-automation-${{ github.repository }}
   cancel-in-progress: false
 
 jobs:
   process:
-    if: github.repository == 'Yuu503/atelier-yuu-website'
+    if: github.repository == 'Yuu503/atelier-yuu-website' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     permissions:
