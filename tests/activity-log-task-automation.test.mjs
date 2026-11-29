@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {assertMonthContentMatchesTask} from '../scripts/activity-log-task-automation.mjs';
+
+const task = {
+  targetDate: '2026-11-29',
+  activityEntries: ['確認した活動を記録します。', '既存の内容は変更しません。'],
+};
+
+test('既存PRの対象日と活動内容が Issue と一致するときだけ再利用できる', () => {
+  const content = `---\ntitle: 2026年11月\n---\n\n<div className="activityLogMonth">\n\n## 11月29日 {/* #2026-11-29 */}\n\n- 確認した活動を記録します。\n- 既存の内容は変更しません。\n\n## 11月28日 {/* #2026-11-28 */}\n\n- 既存記録です。\n\n</div>\n`;
+  assert.doesNotThrow(() => assertMonthContentMatchesTask(content, task));
+  assert.throws(() => assertMonthContentMatchesTask(content.replace('既存の内容は変更しません。', '別内容。'), task), {code: 'EXISTING_PR_CONTENT_MISMATCH'});
+  assert.throws(() => assertMonthContentMatchesTask(content.replace('## 11月29日', '## 11月27日'), task), {code: 'EXISTING_PR_TARGET_MISSING'});
+});
+
+test('Issue automation uses a pinned App token action, scoped permissions, and safe triggers', async () => {
+  const workflow = await readFile(new URL('../.github/workflows/activity-log-automation.yml', import.meta.url), 'utf8');
+  assert.match(workflow, /issues:\s*\r?\n\s*types: \[opened, reopened, edited, labeled\]/);
+  assert.match(workflow, /workflow_dispatch:\s*\r?\n\s*inputs:\s*\r?\n\s*issue-number:/);
+  assert.match(workflow, /uses: actions\/create-github-app-token@[a-f0-9]{40} # v3\.4\.0/);
+  assert.match(workflow, /app-id: \$\{\{ vars\.TASK_AUTOMATION_APP_ID \}\}/);
+  assert.match(workflow, /permission-contents: write/);
+  assert.match(workflow, /permission-issues: write/);
+  assert.match(workflow, /permission-pull-requests: write/);
+  assert.match(workflow, /permission-actions: read/);
+  assert.match(workflow, /ref: main/);
+  assert.match(workflow, /permissions:\s*\r?\n\s*contents: read\r?\n\s*issues: read/);
+});
+
