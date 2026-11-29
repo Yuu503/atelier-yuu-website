@@ -10,6 +10,7 @@
 | --- | --- | --- |
 | サイト全体を短く紹介 | `docs/overview.md` | 各カテゴリから要点を編集して案内する独立ページ |
 | 読者を目的別に案内 | `docs/site-guide.md` | ページ間の案内が必要な場合に更新 |
+| ブランドカラーとテーマ配色 | `docs/brand-colors.md` | 基準色、役割色、ライト／ダークテーマの配色方針 |
 | 詳細プロフィール | `docs/about.md` | 経歴・活動を推測で補わない |
 | 思想・価値観 | `docs/philosophy.md` | 大切にする考え方の正本 |
 | 方法論 | `docs/methodology.md`, `docs/task-management.md` | 前者は進め方、後者はタスク管理の考え方 |

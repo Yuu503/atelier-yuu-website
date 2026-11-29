@@ -1,7 +1,7 @@
 .hero {
   padding: clamp(2.5rem, 6vw, 4rem) 0;
-  color: #fff;
-  background: #557564;
+  color: var(--site-black);
+  background: var(--site-brand-main);
 }
 
 .heroInner {
@@ -19,8 +19,8 @@
   justify-content: center;
   padding: 2rem;
   border-radius: 0.75rem;
-  color: #34443d;
-  background: #f7faf8;
+  color: var(--site-card-text);
+  background: var(--site-card-surface);
   text-align: center;
 }
 
@@ -33,15 +33,15 @@
 
 .brandCard span {
   margin-top: 0.25rem;
-  color: #64736c;
+  color: var(--site-muted-text);
   font-size: 0.95rem;
 }
 
 .heroCopy { max-width: 38rem; }
-.heroCopy .eyebrow { color: rgba(255, 255, 255, 0.9); }
+.heroCopy .eyebrow { color: var(--site-black); }
 
 .hero h1 {
-  color: #fff;
+  color: var(--site-black);
   margin: 0.4rem 0 0.75rem;
   font-size: clamp(2.4rem, 5vw, 3.5rem);
   letter-spacing: -0.04em;
@@ -69,10 +69,22 @@
   gap: 0.6rem;
 }
 
-.heroActions a { border-color: #fff; }
-.heroActions a:last-child { color: #fff; }
-.heroActions a:last-child:hover { color: #34443d; background: #fff; }
-.heroActions a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.heroActions a:global(.button--primary) {
+  color: var(--site-black);
+  background: var(--site-white);
+  border-color: var(--site-button-border);
+}
+.heroActions a:global(.button--primary):hover {
+  color: var(--site-black);
+  background: var(--site-white);
+  border-color: var(--site-button-border);
+}
+.heroActions a:global(.button--outline) { color: var(--site-black); border-color: var(--site-black); }
+.heroActions a:global(.button--outline):hover { color: var(--site-white); background: var(--site-black); }
+.heroActions a:focus-visible {
+  outline-color: var(--site-focus-on-brand);
+  box-shadow: 0 0 0 2px var(--site-white);
+}
 
 .section { padding: clamp(2.5rem, 6vw, 4rem) 0; }
 
@@ -100,7 +112,7 @@
   align-items: center;
   justify-content: center;
   padding: 1.25rem;
-  border: 1px solid var(--ifm-color-emphasis-200);
+  border: 1px solid var(--site-card-border);
   border-radius: var(--ifm-global-radius);
   color: var(--ifm-font-color-base);
   text-align: center;
@@ -114,6 +126,8 @@
   text-decoration: none;
   transform: translateY(-2px);
 }
+
+.card:focus-visible { border-color: var(--site-focus); }
 
 .iconWrap {
   display: grid;
