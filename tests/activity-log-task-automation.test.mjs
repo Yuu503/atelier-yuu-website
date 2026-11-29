@@ -32,10 +32,12 @@ test('Issue automation uses a pinned App token action, scoped permissions, and s
 test('PR の必須 build 完了後に Issue と PR の内容を再検証してから自動マージする', async () => {
   const source = await readFile(new URL('../scripts/activity-log-task-automation.mjs', import.meta.url), 'utf8');
   const buildCheck = source.indexOf('await waitForRequiredBuild(pull.head.sha)');
-  const issueCheck = source.indexOf('const latestBeforeMerge = await validateLatest(number, baseHead)', buildCheck);
-  const prCheck = source.indexOf('await assertPullRequestMatchesTask(pull, latestBeforeMerge.validation.task, filePath)', issueCheck);
-  const merge = source.indexOf('await enableAutoMerge(pull)', prCheck);
-  assert.ok(buildCheck >= 0 && issueCheck > buildCheck && prCheck > issueCheck && merge > prCheck);
+  const pullCheck = source.indexOf('const currentPull = (await request(`/repos/${repo}/pulls/${pull.number}`)).data', buildCheck);
+  const issueCheck = source.indexOf('const latestBeforeMerge = await validateLatest(number, baseHead)', pullCheck);
+  const prCheck = source.indexOf('await assertPullRequestMatchesTask(currentPull, latestBeforeMerge.validation.task, filePath)', issueCheck);
+  const merge = source.indexOf('await enableAutoMerge(currentPull)', prCheck);
+  assert.ok(buildCheck >= 0 && pullCheck > buildCheck && issueCheck > pullCheck && prCheck > issueCheck && merge > prCheck);
+  assert.match(source, /PR_CHANGED_DURING_BUILD/);
   assert.match(source, /ISSUE_CHANGED_BEFORE_MERGE/);
   assert.match(source, /async function waitForRequiredBuild\(headSha\)/);
 });
