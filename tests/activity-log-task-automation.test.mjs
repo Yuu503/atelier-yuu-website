@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {assertMonthContentMatchesTask, escapeHtmlText} from '../scripts/activity-log-task-automation.mjs';
+import {assertMonthContentMatchesTask, htmlToVisibleText, toVisibleActivityText} from '../scripts/activity-log-task-automation.mjs';
 
 const task = {
   targetDate: '2026-11-29',
@@ -29,7 +29,8 @@ test('Issue automation uses a pinned App token action, scoped permissions, and s
   assert.match(workflow, /permissions:\s*\r?\n\s*contents: read\r?\n\s*issues: read/);
 });
 
-test('公開ページ検証では活動テキストを HTML text として照合する', () => {
-  assert.equal(escapeHtmlText('A & B <確認>'), 'A &amp; B &lt;確認&gt;');
+test('公開ページ検証は HTML text と Markdown 表示文を比較する', () => {
+  assert.equal(toVisibleActivityText('**確認**した [PR #31](https://example.test/31) を見る'), '確認した PR #31 を見る');
+  assert.equal(htmlToVisibleText('<p>確認した PR #31 を見る &amp; 続ける</p>'), '確認した PR #31 を見る & 続ける');
 });
 
