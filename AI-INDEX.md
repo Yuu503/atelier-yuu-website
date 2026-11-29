@@ -16,12 +16,13 @@
 | 方法論 | `docs/methodology.md`, `docs/task-management.md` | 前者は進め方、後者はタスク管理の考え方 |
 | 調査・技術検証 | `docs/research.md`, `docs/task-management-validation.md` | 結果、報告、未検証の条件を区別 |
 | サイト公開環境 | `docs/environment.md` | 公開設定で確認できたサイト情報 |
-| 日々の活動記録 | `docs/activity-log/YYYY/YYYY-MM.md` | 月次Markdownが唯一の正本。形式は `docs/activity-log-guidelines.md`、Issue Formと入力契約の正本は `.github/ISSUE_TEMPLATE/activity-log.yml`。フォームの既定 Type `Operation` はAPI/CLIでの必須条件ではなく、指定不能なら省略して登録します。AIの登録条件・登録後確認を含むAPI/CLI手順は `docs/activity-log-issue-registration.md`、Validatorの入出力と境界は `docs/activity-log-issue-validator.md` を参照 |
+| 日々の活動記録 | `docs/activity-log/YYYY/YYYY-MM.md` | 月次Markdownが唯一の正本。形式は `docs/activity-log-guidelines.md`、Issue Formと入力契約の正本は `.github/ISSUE_TEMPLATE/activity-log.yml`。フォームの既定 Type `Operation` はAPI/CLIでの必須条件ではなく、指定不能なら省略して登録します。登録条件は `docs/activity-log-issue-registration.md`、Validatorの入出力と境界は `docs/activity-log-issue-validator.md`、検証済みタスクを月次Markdownへ反映する契約は `docs/activity-log-task-handler.md` を参照 |
 | 運営と利用条件 | `docs/privacy-policy.md`, `docs/cookie-policy.md`, `docs/terms-of-use.md`, `docs/copyright-license.md`, `docs/site-policy.md`, `docs/contact.md` | 実際の設定に基づき更新し、未承認の連絡先や利用許諾を作らない |
 
 ## 変更時の注意
 
 - Markdown文書には、H1の直後に作成日・更新日・作成者をJSTで記載します。
 - `docs/activity-log/`、`scripts/`、`src/generated/activity-log.ts`はActivity Logの正本・処理に関わります。専用の依頼なしにパス、形式、自動生成処理を変えません。
+- Activity Log Task Handler は Validator 成功後に呼び、最新状態を再検証してから実行します。訂正根拠と変更判定基準が決まるまでは既存活動を変更しません。
 - 既存URLを変える場合は、リンクを直し、必要なリダイレクトを設定します。
 - サイトは個人運用です。個人環境をAteliers-Devの組織方針として記述しません。
