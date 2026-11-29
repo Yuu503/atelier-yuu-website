@@ -4,12 +4,12 @@
 > 更新日: 2026-11-29
 > 作成者: Codex
 
-この文書は、AI が API・GitHub CLI 等から Activity Log 更新依頼を登録するときの入力契約です。人間向け Issue Form と同じタイトル・Markdown 本文・ラベル方針を使います。
+Issue Form [`.github/ISSUE_TEMPLATE/activity-log.yml`](../.github/ISSUE_TEMPLATE/activity-log.yml) を、入力項目・見出し・必須設定・選択肢・タイトル接頭辞・Issue Type・ラベルの正本とします。AI が API/CLI から登録する場合も、登録のたびにこの YAML を直接読み、フォームと同じ Markdown 本文・メタデータを組み立ててください。この文書は、フォームだけでは表現できない登録条件、公開可否、重複確認、API/CLI の作成・再取得手順を定めます。
 
 ## 正本と参照先
 
 - Issue Form: `.github/ISSUE_TEMPLATE/activity-log.yml`
-- この登録仕様: `docs/activity-log-issue-registration.md`
+- 登録条件と API/CLI 手順: `docs/activity-log-issue-registration.md`
 - 活動の正本: `docs/activity-log/YYYY/YYYY-MM.md`
 - 記録規約: `docs/activity-log-guidelines.md`
 - 更新対象月の実例: `docs/activity-log/2026/2026-11.md`
@@ -39,44 +39,19 @@ PoC の Issue #12 と #13 は、どちらも対象日 `2026-11-27` の更新依�
 
 GitHub の検索・月次記録を確認できない場合は、重複していないと推定して投稿せず、確認不能を報告します。
 
-## タイトル・ラベル
+## Issue Type・ラベル
 
-- タイトル: `Activity Log 更新依頼 - YYYY-MM-DD`
-- Issue Type: `Operation`
-- 必須ラベル: `activity-log`、`automated`
-- 本文の `依頼種別`: `新規追加` または `既存日の訂正`
+タイトル接頭辞、Issue Type、必須ラベル、本文見出し、依頼種別の選択肢は Issue Form の YAML を参照してください。Issue Type・ラベルの意味と認可上の境界は次のとおりです。
 
 Issue Type `Operation` は既存の仕組みに基づく運用作業を表します。`activity-log` は処理対象の識別、`automated` は自動処理対象の識別に使い、AI が作成したことを示すラベルではありません。ラベルや Type は認可の代替ではありません。実行側は GitHub が返す Issue メタデータから確認し、投稿者の認可は別に検証します。
 
-フォームの既定メタデータは API/CLI に適用されないため、AI は Issue Type と2つのラベルを作成時に明示します。既存 Issue #10〜#13 は旧契約で作られており、新しいメタデータ要件を満たすものとして扱いません。
+フォームの既定メタデータは API/CLI に適用されません。AI は YAML の `type` と `labels` を読み取り、Issue 作成時に明示します。既存 Issue #10〜#13 は旧契約で作られており、新しいメタデータ要件を満たすものとして扱いません。
 
 ## 必須項目と本文形式
 
-本文は次の見出しと順序を使います。API/CLI から登録するときも Issue Form の回答を Markdown 化した場合と同じ契約に合わせてください。Issue Type とラベルは本文ではなく GitHub Issue メタデータに設定します。
+Issue Form の入力欄は各 `label` を `###` 見出しにして Issue 本文へ変換されます。API/CLI でも同じ見出しと順序を使います。実際の見出し、必須欄、選択肢は登録時に YAML から読み取ってください。Issue Type とラベルは本文ではなく GitHub Issue メタデータに設定します。
 
-```markdown
-## 対象日（JST）
-2026-11-29（JST）
-
-## 依頼種別
-新規追加
-
-## 情報収集結果
-活動あり
-
-## 公開用活動記録
-- 公開可能な個人活動を確認しました。
-- 関連する仕組みを調べ、動作を確認しました。
-- 次の対応案を検討しました。
-
-## 情報収集元
-- 本人が確認した公開可能な活動メモ
-
-## 公開可否
-- [x] 個人として公開可能と確認済み
-```
-
-必須項目は対象日、依頼種別、情報収集結果、公開用活動記録、情報収集元、公開可否です。情報収集結果は `活動あり` のみ登録対象です。活動記録は日付見出しや月次ファイルにそのまま移せる短い内容とし、実施・確認・検討を区別します。取得失敗・活動なしの報告を Issue 本文に変換しないでください。
+情報収集結果が `活動あり` の場合だけ登録します。活動記録は日付見出しや月次ファイルにそのまま移せる短い内容とし、実施・確認・検討を区別します。取得失敗・活動なしの報告を Issue 本文に変換しないでください。API の本文例は Issue Form の各入力欄を Markdown 化した例です。
 
 ## API/CLI 登録例
 
@@ -85,13 +60,13 @@ Issue Type `Operation` は既存の仕組みに基づく運用作業を表しま
 ```json
 {
   "title": "Activity Log 更新依頼 - 2026-11-29",
-  "body": "## 対象日（JST）\n2026-11-29（JST）\n\n## 依頼種別\n新規追加\n\n## 情報収集結果\n活動あり\n\n## 公開用活動記録\n- 公開可能な個人活動を確認しました。\n- 関連する仕組みを調べ、動作を確認しました。\n- 次の対応案を検討しました。\n\n## 情報収集元\n- 本人が確認した公開可能な活動メモ\n\n## 公開可否\n- [x] 個人として公開可能と確認済み",
+  "body": "### 対象日（JST）\n2026-11-29（JST）\n\n### 依頼種別\n新規追加\n\n### 情報収集結果\n活動あり\n\n### 公開用活動記録\n- 公開可能な個人活動を確認しました。\n- 関連する仕組みを調べ、動作を確認しました。\n- 次の対応案を検討しました。\n\n### 情報収集元\n- 本人が確認した公開可能な活動メモ\n\n### 公開可否\n- [x] 個人として公開可能と確認済み",
   "type": "Operation",
   "labels": ["activity-log", "automated"]
 }
 ```
 
-REST API は `POST /repos/Yuu503/atelier-yuu-website/issues` を使います。GitHub の現行 REST 仕様では `type`（Issue Type 名）と `labels`（ラベル名配列）を受け付けます。新規Issueでの Type とラベルの設定はいずれも push 権限が必要で、権限不足時はエラーにならず黙って破棄される場合があるため、作成応答だけで成功とせず Issue を再取得します。欠落していた場合は `PATCH /repos/Yuu503/atelier-yuu-website/issues/{issue_number}` に `{"type":"Operation","labels":["activity-log","automated"]}` を渡すか、CLI で補正して再取得します。
+REST API は `POST /repos/Yuu503/atelier-yuu-website/issues` を使います。GitHub の現行 REST 仕様では `type`（Issue Type 名）と `labels`（ラベル名配列）を受け付けます。新規 Issue での Type とラベルの設定はいずれも push 権限が必要で、権限不足時はエラーにならず黙って破棄される場合があるため、作成応答だけで成功とせず Issue を再取得します。欠落していた場合は `PATCH /repos/Yuu503/atelier-yuu-website/issues/{issue_number}` に作成要求と同じ `type`・`labels` を渡すか、CLI で補正して再取得します。
 
 ```bash
 gh issue create --repo Yuu503/atelier-yuu-website \
@@ -101,11 +76,11 @@ gh issue create --repo Yuu503/atelier-yuu-website \
   --label "activity-log,automated"
 ```
 
-作成後は `gh issue view ISSUE_NUMBER --repo Yuu503/atelier-yuu-website --json issueType,labels,title,url` などで再取得し、`issueType.name` が `Operation`、ラベル名に `activity-log` と `automated` の両方があることを確認します。REST API では `GET /repos/Yuu503/atelier-yuu-website/issues/{issue_number}` の `type.name` と `labels[].name` を確認します。どちらかが設定できない・確認できないときは依頼元へ報告し、検証済みとして扱いません。
+作成後は `gh issue view ISSUE_NUMBER --repo Yuu503/atelier-yuu-website --json issueType,labels,title,url` などで再取得し、`issueType.name` とラベル名が Issue Form YAML の値と一致することを確認します。REST API では `GET /repos/Yuu503/atelier-yuu-website/issues/{issue_number}` の `type.name` と `labels[].name` を確認します。どちらかが設定できない・確認できないときは依頼元へ報告し、検証済みとして扱いません。
 
 ## API/CLI 利用時と Validator の境界
 
-Issue Forms の必須入力チェック・Type・ラベルの既定値は、GitHub API/CLI で作成する Issue には適用・強制されません。API/CLI を使う AI は、本仕様の全必須項目、選択値、タイトル、Issue Type、ラベルを自分で検証してから登録します。Validator は GitHub が返す Issue Type とラベルを確認します。欠落や値の不一致は `rejected`、取得不能・形式不正は `unavailable` とし、いずれも実行対象にしません。Handler と自動更新 Actions は今後の作業範囲とします。
+Issue Forms の必須入力チェック・Type・ラベルの既定値は、GitHub API/CLI で作成する Issue には適用・強制されません。API/CLI を使う AI は YAML の項目と選択肢を読み、本仕様の登録条件と合わせて値を自分で検証してから登録します。Validator は GitHub が返す Issue Type とラベルを確認します。欠落や値の不一致は `rejected`、取得不能・形式不正は `unavailable` とし、いずれも実行対象にしません。Handler と自動更新 Actions は今後の作業範囲とします。
 
 日付欄はフォームで必須にできますが、Issue Forms の入力検証には任意の正規表現を指定する機能がないため、`YYYY-MM-DD` 形式の妥当性はフォーム単体では保証できません。API/CLI を使う AI は登録前に日付形式と実在する日付を検証し、後続処理へ渡す前に Validator でも再検証します。
 
