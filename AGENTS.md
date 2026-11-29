@@ -20,6 +20,7 @@
 | --- | --- |
 | サイトの短い紹介 | `docs/overview.md` |
 | サイト案内 | `docs/site-guide.md` |
+| ブランドカラーとテーマ配色 | `docs/brand-colors.md` |
 | 詳細プロフィール | `docs/about.md` |
 | 大切にする考え方 | `docs/philosophy.md` |
 | 開発・運用の方法論 | `docs/methodology.md`、`docs/task-management.md` |
