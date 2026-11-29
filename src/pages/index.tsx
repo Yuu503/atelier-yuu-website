@@ -50,7 +50,7 @@ function CategoryIcon({children}: {children: ReactNode}): ReactNode {
 
 export default function Home(): ReactNode {
   return (
-    <Layout title="Home" description="人間とAIの協働を探求する個人工房、Atelier Yuuの活動を紹介します。">
+    <Layout title="Home" description="技術や考え方を探求し、日々の実践を通じて得た知識と経験を共有します。">
       <header className={styles.hero}>
         <div className={`container ${styles.heroInner}`}>
           <div className={styles.brandCard} aria-label="Atelier Yuu、atelier-yuu.dev">
@@ -60,8 +60,8 @@ export default function Home(): ReactNode {
           <div className={styles.heroCopy}>
             <p className={styles.eyebrow}>FOR A BETTER FUTURE.</p>
             <Heading as="h1">Atelier Yuu</Heading>
-            <p className={styles.lead}>人間とAIの協働を探求する個人工房</p>
-            <p className={styles.supporting}>AI技術の研究、方法論、実践から得られた知見を公開します。</p>
+            <p className={styles.lead}>より良い方法を探し、実践する。</p>
+            <p className={styles.supporting}>技術や考え方を探求し、日々の実践を通じて得た知識と経験を共有します。</p>
             <div className={styles.heroActions}>
               <Link className="button button--primary" to="/docs/overview">Overview</Link>
               <Link className="button button--outline" to="/docs/site-guide">Site Guide</Link>
