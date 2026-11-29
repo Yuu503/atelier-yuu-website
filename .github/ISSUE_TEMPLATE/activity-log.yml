@@ -16,7 +16,7 @@ body:
     attributes:
       label: 対象日（JST）
       description: YYYY-MM-DD 形式で入力してください。
-      placeholder: 2026-11-29
+      placeholder: "2026-11-29"
     validations:
       required: true
   - type: dropdown

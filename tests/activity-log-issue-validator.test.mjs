@@ -8,30 +8,30 @@ import {
   validateActivityLogIssueState,
 } from '../scripts/activity-log-issue-validator.mjs';
 
-const issue18Fixture = Object.freeze({
+const formEquivalentIssueFixture = Object.freeze({
   number: 18,
   title: 'Activity Log 更新依頼 - 2026-11-28',
   user: Object.freeze({login: 'Yuu503'}),
   type: Object.freeze({name: 'Operation'}),
   labels: Object.freeze([{name: 'activity-log'}, {name: 'automated'}]),
-  body: `## 対象日（JST）
+  body: `### 対象日（JST）
 2026-11-28（JST）
 
-## 依頼種別
+### 依頼種別
 新規追加
 
-## 情報収集結果
+### 情報収集結果
 活動あり
 
-## 公開用活動記録
+### 公開用活動記録
 - 個人サイトの公開作業を確認。
 - タスク管理の仕組みを検討。
 - Issue 登録の技術検証を実施。
 
-## 情報収集元
+### 情報収集元
 - 公開リポジトリの記録
 
-## 公開可否
+### 公開可否
 - [x] 個人として公開可能と確認済み`,
 });
 
@@ -45,11 +45,11 @@ const trustedContext = Object.freeze({
 });
 
 function cloneIssue(changes = {}) {
-  return {...issue18Fixture, ...changes};
+  return {...formEquivalentIssueFixture, ...changes};
 }
 
-test('Issue #18相当の登録契約を構造化タスクとして受け入れる', () => {
-  const result = validateActivityLogIssue(issue18Fixture, trustedContext);
+test('Issue Form と同じ本文契約を構造化タスクとして受け入れる', () => {
+  const result = validateActivityLogIssue(formEquivalentIssueFixture, trustedContext);
   assert.equal(result.status, 'valid');
   assert.equal(result.task.targetDate, '2026-11-28');
   assert.equal(result.task.taskKind, '新規追加');
@@ -60,7 +60,7 @@ test('Issue #18相当の登録契約を構造化タスクとして受け入れ�
 });
 
 test('GitHubメタデータで Issue Type と必須ラベルを検証する', () => {
-  assert.equal(validateActivityLogIssueMetadata(issue18Fixture).status, 'metadata_valid');
+  assert.equal(validateActivityLogIssueMetadata(formEquivalentIssueFixture).status, 'metadata_valid');
   assert.equal(validateActivityLogIssueMetadata(cloneIssue({type: null})).reason.code, 'ISSUE_TYPE_MISMATCH');
   assert.equal(validateActivityLogIssueMetadata(cloneIssue({type: {name: 'Task'}})).reason.code, 'ISSUE_TYPE_MISMATCH');
   assert.equal(validateActivityLogIssueMetadata(cloneIssue({labels: [{name: 'activity-log'}]})).reason.code, 'REQUIRED_LABELS_MISSING');
@@ -68,9 +68,9 @@ test('GitHubメタデータで Issue Type と必須ラベルを検証する', ()
 });
 
 test('GitHubメタデータの欠落・取得不能は unavailable とする', () => {
-  const missingType = {...issue18Fixture};
+  const missingType = {...formEquivalentIssueFixture};
   delete missingType.type;
-  const missingLabels = {...issue18Fixture};
+  const missingLabels = {...formEquivalentIssueFixture};
   delete missingLabels.labels;
   assert.equal(validateActivityLogIssueMetadata(missingType).reason.code, 'ISSUE_METADATA_UNAVAILABLE');
   assert.equal(validateActivityLogIssueMetadata(missingLabels).reason.code, 'ISSUE_METADATA_UNAVAILABLE');
@@ -95,49 +95,51 @@ test('対象外タイトルを out_of_scope として分類する', () => {
 });
 
 test('投稿者は本文の申告ではなく信頼済み GitHub メタデータで認可する', () => {
-  const result = validateActivityLogIssue(cloneIssue({user: {login: 'stranger'}, body: `${issue18Fixture.body}\n\n投稿者: Yuu503`}), trustedContext);
+  const result = validateActivityLogIssue(cloneIssue({user: {login: 'stranger'}, body: `${formEquivalentIssueFixture.body}\n\n投稿者: Yuu503`}), trustedContext);
   assert.equal(result.status, 'rejected');
   assert.equal(result.reason.code, 'UNAUTHORIZED_AUTHOR');
 });
 
 test('認可情報を取得できない場合は unavailable とする', () => {
-  assert.equal(authorizeActivityLogIssue(issue18Fixture, undefined).status, 'unavailable');
+  assert.equal(authorizeActivityLogIssue(formEquivalentIssueFixture, undefined).status, 'unavailable');
   assert.equal(authorizeActivityLogIssue(cloneIssue({user: {}}), ['Yuu503']).reason.code, 'TRUSTED_AUTHOR_METADATA_MISSING');
 });
 
 test('必須見出しの欠落・重複を拒否する', () => {
-  const missing = issue18Fixture.body.replace('## 情報収集元\n- 公開リポジトリの記録\n\n', '');
+  const missing = formEquivalentIssueFixture.body.replace('### 情報収集元\n- 公開リポジトリの記録\n\n', '');
   assert.equal(validateActivityLogIssueInput(cloneIssue({body: missing})).reason.code, 'MISSING_HEADING');
-  const duplicate = issue18Fixture.body.replace('## 情報収集結果\n', '## 依頼種別\n新規追加\n\n## 情報収集結果\n');
+  const oldMarkdownHeadings = formEquivalentIssueFixture.body.replaceAll(/^### /gm, '## ');
+  assert.equal(validateActivityLogIssueInput(cloneIssue({body: oldMarkdownHeadings})).reason.code, 'MISSING_HEADING');
+  const duplicate = formEquivalentIssueFixture.body.replace('### 情報収集結果\n', '### 依頼種別\n新規追加\n\n### 情報収集結果\n');
   assert.equal(validateActivityLogIssueInput(cloneIssue({body: duplicate})).reason.code, 'DUPLICATE_HEADING');
 });
 
 test('実在しない日付とタイトル・本文の不一致を拒否する', () => {
   assert.equal(validateActivityLogIssueInput(cloneIssue({title: 'Activity Log 更新依頼 - 2026-02-29'})).reason.code, 'INVALID_TITLE_DATE');
-  const body = issue18Fixture.body.replace('2026-11-28（JST）', '2026-11-27（JST）');
+  const body = formEquivalentIssueFixture.body.replace('2026-11-28（JST）', '2026-11-27（JST）');
   assert.equal(validateActivityLogIssueInput(cloneIssue({body})).reason.code, 'TITLE_BODY_DATE_MISMATCH');
-  const earlyYearBody = issue18Fixture.body.replaceAll('2026-11-28', '0099-02-28');
+  const earlyYearBody = formEquivalentIssueFixture.body.replaceAll('2026-11-28', '0099-02-28');
   const earlyYear = cloneIssue({title: 'Activity Log 更新依頼 - 0099-02-28', body: earlyYearBody});
   assert.equal(validateActivityLogIssueInput(earlyYear).status, 'parsed');
 });
 
 test('公開可否が未確認または余分な確認値を含む場合は拒否する', () => {
   for (const confirmation of ['- [ ] 個人として公開可能と確認済み', '- [x] その他']) {
-    const body = issue18Fixture.body.replace('- [x] 個人として公開可能と確認済み', confirmation);
+    const body = formEquivalentIssueFixture.body.replace('- [x] 個人として公開可能と確認済み', confirmation);
     assert.equal(validateActivityLogIssueInput(cloneIssue({body})).reason.code, 'PUBLIC_CONFIRMATION_MISSING');
   }
 });
 
 test('許容されない依頼種別・情報収集結果を拒否する', () => {
-  const badKind = issue18Fixture.body.replace('## 依頼種別\n新規追加', '## 依頼種別\n削除');
-  const noActivity = issue18Fixture.body.replace('## 情報収集結果\n活動あり', '## 情報収集結果\n活動なし');
+  const badKind = formEquivalentIssueFixture.body.replace('### 依頼種別\n新規追加', '### 依頼種別\n削除');
+  const noActivity = formEquivalentIssueFixture.body.replace('### 情報収集結果\n活動あり', '### 情報収集結果\n活動なし');
   assert.equal(validateActivityLogIssueInput(cloneIssue({body: badKind})).reason.code, 'INVALID_TASK_KIND');
   assert.equal(validateActivityLogIssueInput(cloneIssue({body: noActivity})).reason.code, 'INVALID_COLLECTION_RESULT');
 });
 
 test('活動内容と情報源が空または箇条書き以外なら拒否する', () => {
-  const noEntries = issue18Fixture.body.replace('- 個人サイトの公開作業を確認。\n- タスク管理の仕組みを検討。\n- Issue 登録の技術検証を実施。', '');
-  const plainSource = issue18Fixture.body.replace('- 公開リポジトリの記録', '公開リポジトリの記録');
+  const noEntries = formEquivalentIssueFixture.body.replace('- 個人サイトの公開作業を確認。\n- タスク管理の仕組みを検討。\n- Issue 登録の技術検証を実施。', '');
+  const plainSource = formEquivalentIssueFixture.body.replace('- 公開リポジトリの記録', '公開リポジトリの記録');
   assert.equal(validateActivityLogIssueInput(cloneIssue({body: noEntries})).reason.code, 'INVALID_ACTIVITY_ENTRIES');
   assert.equal(validateActivityLogIssueInput(cloneIssue({body: plainSource})).reason.code, 'INVALID_SOURCES');
 });
@@ -145,7 +147,7 @@ test('活動内容と情報源が空または箇条書き以外なら拒否す�
 test('同日依頼の重複をタイトルと本文の両方で検出する', () => {
   for (const duplicate of [
     {number: 20, title: 'Activity Log 更新依頼 - 2026-11-28', state: 'closed'},
-    {number: 21, title: '旧形式の活動更新', body: '## 対象日（JST）\n2026-11-28（JST）\n\n## 依頼種別\n既存日の訂正', state: 'open'},
+    {number: 21, title: '旧形式の活動更新', body: '### 対象日（JST）\n2026-11-28（JST）\n\n### 依頼種別\n既存日の訂正', state: 'open'},
   ]) {
     const result = validateActivityLogIssueState({targetDate: '2026-11-28', taskKind: '新規追加'}, {
       issuesComplete: true, issues: [duplicate], currentIssueNumber: 18, monthRecord: {available: true, exists: false},
@@ -169,13 +171,13 @@ test('新規追加と訂正の状態条件を区別する', () => {
 
 test('敵対的な本文文字列をコードやパスとして評価せず、データのまま返す', () => {
   const marker = '$(touch SHOULD_NOT_RUN) ..\\..\\secret';
-  const body = issue18Fixture.body.replace('公開リポジトリの記録', marker);
+  const body = formEquivalentIssueFixture.body.replace('公開リポジトリの記録', marker);
   const parsed = validateActivityLogIssueInput(cloneIssue({body}));
   assert.equal(parsed.status, 'parsed');
   assert.deepEqual(parsed.task.sources, [marker]);
 });
 
 test('改行コードを正規化し、JSON 以外の本文は拒否する', () => {
-  assert.equal(validateActivityLogIssueInput(cloneIssue({body: issue18Fixture.body.replaceAll('\n', '\r\n')})).status, 'parsed');
+  assert.equal(validateActivityLogIssueInput(cloneIssue({body: formEquivalentIssueFixture.body.replaceAll('\n', '\r\n')})).status, 'parsed');
   assert.equal(validateActivityLogIssueInput(cloneIssue({body: {text: 'untrusted'}})).reason.code, 'BODY_NOT_TEXT');
 });

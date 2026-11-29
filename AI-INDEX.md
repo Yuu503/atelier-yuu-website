@@ -16,7 +16,7 @@
 | 方法論 | `docs/methodology.md`, `docs/task-management.md` | 前者は進め方、後者はタスク管理の考え方 |
 | 調査・技術検証 | `docs/research.md`, `docs/task-management-validation.md` | 結果、報告、未検証の条件を区別 |
 | サイト公開環境 | `docs/environment.md` | 公開設定で確認できたサイト情報 |
-| 日々の活動記録 | `docs/activity-log/YYYY/YYYY-MM.md` | 月次Markdownが唯一の正本。形式は `docs/activity-log-guidelines.md`、Issue登録契約は `docs/activity-log-issue-registration.md`、Validatorの入出力と境界は `docs/activity-log-issue-validator.md` を参照 |
+| 日々の活動記録 | `docs/activity-log/YYYY/YYYY-MM.md` | 月次Markdownが唯一の正本。形式は `docs/activity-log-guidelines.md`、Issue Formと入力契約の正本は `.github/ISSUE_TEMPLATE/activity-log.yml`。AIの登録条件・API/CLI手順は `docs/activity-log-issue-registration.md`、Validatorの入出力と境界は `docs/activity-log-issue-validator.md` を参照 |
 | 運営と利用条件 | `docs/privacy-policy.md`, `docs/cookie-policy.md`, `docs/terms-of-use.md`, `docs/copyright-license.md`, `docs/site-policy.md`, `docs/contact.md` | 実際の設定に基づき更新し、未承認の連絡先や利用許諾を作らない |
 
 ## 変更時の注意

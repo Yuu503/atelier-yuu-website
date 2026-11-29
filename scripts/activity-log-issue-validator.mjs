@@ -1,14 +1,20 @@
-const titlePrefix = 'Activity Log 更新依頼 - ';
-const requiredIssueType = 'Operation';
-const requiredLabels = ['activity-log', 'automated'];
-const headings = [
-  '対象日（JST）',
-  '依頼種別',
-  '情報収集結果',
-  '公開用活動記録',
-  '情報収集元',
-  '公開可否',
-];
+export const activityLogIssueContract = Object.freeze({
+  titlePrefix: 'Activity Log 更新依頼 - ',
+  issueType: 'Operation',
+  labels: Object.freeze(['activity-log', 'automated']),
+  headings: Object.freeze([
+    '対象日（JST）',
+    '依頼種別',
+    '情報収集結果',
+    '公開用活動記録',
+    '情報収集元',
+    '公開可否',
+  ]),
+  taskKinds: Object.freeze(['新規追加', '既存日の訂正']),
+  collectionResults: Object.freeze(['活動あり']),
+  publicConfirmation: '個人として公開可能と確認済み',
+});
+const {titlePrefix, issueType: requiredIssueType, labels: requiredLabels, headings} = activityLogIssueContract;
 
 function result(status, stage, code, message) {
   return {status, stage, reason: {code, message}};
@@ -35,7 +41,7 @@ function parseSections(body) {
   const sections = new Map();
   let current;
   for (const line of body.split('\n')) {
-    const match = line.match(/^## ([^\n]+)$/);
+    const match = line.match(/^### ([^\n]+)$/);
     if (match) {
       const heading = match[1];
       if (headings.includes(heading)) {
@@ -52,7 +58,7 @@ function parseSections(body) {
 
   const missing = headings.filter((heading) => !sections.has(heading));
   if (missing.length) return {error: 'MISSING_HEADING', missing};
-  const positions = headings.map((heading) => body.indexOf(`## ${heading}\n`));
+  const positions = headings.map((heading) => body.indexOf(`### ${heading}\n`));
   if (positions.some((position, index) => index > 0 && position <= positions[index - 1])) {
     return {error: 'HEADING_ORDER'};
   }
@@ -123,11 +129,11 @@ export function validateActivityLogIssueInput(issue) {
   if (targetDate !== titleDate) return result('rejected', 'syntax', 'TITLE_BODY_DATE_MISMATCH', 'タイトルと本文の日付が一致しません');
 
   const taskKind = values['依頼種別'];
-  if (!['新規追加', '既存日の訂正'].includes(taskKind)) {
+  if (!activityLogIssueContract.taskKinds.includes(taskKind)) {
     return result('rejected', 'syntax', 'INVALID_TASK_KIND', '依頼種別が許容値ではありません');
   }
   const collectionResult = values['情報収集結果'];
-  if (collectionResult !== '活動あり') {
+  if (!activityLogIssueContract.collectionResults.includes(collectionResult)) {
     return result('rejected', 'syntax', 'INVALID_COLLECTION_RESULT', '情報収集結果は「活動あり」のみ対象です');
   }
 
@@ -139,7 +145,7 @@ export function validateActivityLogIssueInput(issue) {
   if (!sources.length || sources.some((line) => !line.startsWith('- ') || line.slice(2).trim().length === 0)) {
     return result('rejected', 'syntax', 'INVALID_SOURCES', '情報収集元は空でない箇条書きで指定してください');
   }
-  if (values['公開可否'] !== '- [x] 個人として公開可能と確認済み') {
+  if (values['公開可否'] !== `- [x] ${activityLogIssueContract.publicConfirmation}`) {
     return result('rejected', 'syntax', 'PUBLIC_CONFIRMATION_MISSING', '公開可否の確認チェックがありません');
   }
 
@@ -149,7 +155,7 @@ export function validateActivityLogIssueInput(issue) {
 function isActivityRequest(issue) {
   if (typeof issue?.title === 'string' && issue.title.startsWith(titlePrefix)) return true;
   const body = normalizeBody(issue?.body);
-  return body !== null && /^## 対象日（JST）$/m.test(body) && /^## 依頼種別$/m.test(body);
+  return body !== null && /^#{2,3} 対象日（JST）$/m.test(body) && /^#{2,3} 依頼種別$/m.test(body);
 }
 
 export function validateActivityLogIssueState(task, state) {
@@ -163,7 +169,7 @@ export function validateActivityLogIssueState(task, state) {
   const duplicates = state.issues.filter((issue) => issue?.number !== state.currentIssueNumber
     && isActivityRequest(issue)
     && (issue.title === `${titlePrefix}${task.targetDate}`
-      || normalizeBody(issue.body)?.match(/^## 対象日（JST）\n(\d{4}-\d{2}-\d{2})（JST）$/m)?.[1] === task.targetDate));
+      || normalizeBody(issue.body)?.match(/^#{2,3} 対象日（JST）\n(\d{4}-\d{2}-\d{2})（JST）$/m)?.[1] === task.targetDate));
   if (duplicates.length) {
     return {...result('rejected', 'state', 'DUPLICATE_ISSUE', '同じ対象日の Activity Log 更新依頼が既に存在します'), duplicates: duplicates.map(({number, state: issueState}) => ({number, state: issueState}))};
   }
