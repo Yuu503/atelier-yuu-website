@@ -42,6 +42,7 @@ npm run build
 - `docs/activity-log/YYYY/YYYY-MM.md`: Activity Logの月次正本。記録がある日の箇条書きを編集します。
 - `scripts/activity-log-data.mjs`, `scripts/prepare-activity-log.mjs`: 月次Markdownの読み込み・検証とトップページ用データの生成。
 - `docs/activity-log-issue-registration.md`: Activity Log更新依頼のIssue登録契約。人間向けフォームは `.github/ISSUE_TEMPLATE/activity-log.yml`。
+- `scripts/activity-log-issue-validator.mjs`: Issueの認可・入力・状態を決定的に検証する処理。仕様は [`docs/activity-log-issue-validator.md`](docs/activity-log-issue-validator.md)、単体テストは `npm test`。
 
 プロフィールや活動の事実を推測で追加せず、個人として公開可能な内容だけを掲載します。業務情報、顧客情報、機密情報、守秘義務の対象は掲載しません。
 

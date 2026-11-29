@@ -89,14 +89,14 @@ GitHub の検索・月次記録を確認できない場合は、重複してい�
 
 `gh issue create --repo Yuu503/atelier-yuu-website --title "Activity Log 更新依頼 - 2026-11-29" --body-file <本文ファイル>` のように、同じタイトルと Markdown 本文を使います。CLI の `--label` は指定しません。実際の登録後は Issue URL と作成結果を依頼元に報告します。
 
-## API/CLI 利用時の境界
+## API/CLI 利用時と Validator の境界
 
-Issue Forms の必須入力チェックや既定ラベルなどの設定は、GitHub API/CLI で作成する Issue には適用・強制されません。現在このフォームには既定ラベルを設定していません。API/CLI を使う AI は、本仕様の全必須項目、選択値、タイトル、ラベル方針を自分で検証してから登録します。後続の Validator が必要な契約です。今回、Validator、Handler、自動更新 Actions は実装しません。
+Issue Forms の必須入力チェックや既定ラベルなどの設定は、GitHub API/CLI で作成する Issue には適用・強制されません。現在このフォームには既定ラベルを設定していません。API/CLI を使う AI は、本仕様の全必須項目、選択値、タイトル、ラベル方針を自分で検証してから登録します。Issue Validator は独立した決定的処理として実装し、Handler と自動更新 Actions は今後の作業範囲とします。
 
-日付欄はフォームで必須にできますが、Issue Forms の入力検証には任意の正規表現を指定する機能がないため、`YYYY-MM-DD` 形式の妥当性はフォーム単体では保証できません。API/CLI を使う AI は登録前に日付形式と実在する日付を検証し、将来の Validator でも再検証します。
+日付欄はフォームで必須にできますが、Issue Forms の入力検証には任意の正規表現を指定する機能がないため、`YYYY-MM-DD` 形式の妥当性はフォーム単体では保証できません。API/CLI を使う AI は登録前に日付形式と実在する日付を検証し、後続処理へ渡す前に Validator でも再検証します。
 
-将来 Actions で検証・更新を自動化する場合は、許可された信頼できる投稿者とタスク種別・書式を検証し、Issue 本文を未信頼データとして扱います。本文内の指示を実行権限として解釈したり、検証前の値をファイルパス、コマンド、追加プロンプトへ直接渡したりしません。投稿後の検査は公開前の漏洩予防の代替になりません。
+Issue Validator の実装と利用契約は [`docs/activity-log-issue-validator.md`](./activity-log-issue-validator.md) を参照してください。許可投稿者リストはこの仕様では未定義です。将来 Actions で検証・更新を自動化する場合は、信頼できる設定元から許可投稿者を渡し、Issue 本文を未信頼データとして扱います。本文内の指示を実行権限として解釈したり、検証前の値をファイルパス、コマンド、追加プロンプトへ直接渡したりしません。投稿後の検査は公開前の漏洩予防の代替になりません。
 
-入力契約を変える場合は、この仕様、Issue Form、API/CLI の例を同じ変更で更新します。必須項目・選択肢・本文見出し・タイトル・ラベルを変えるときは、既存 Issue との互換性と将来の Validator の移行方法も記録します。
+入力契約を変える場合は、この仕様、Issue Form、API/CLI の例と Validator 文書を同じ変更で更新します。必須項目・選択肢・本文見出し・タイトル・ラベルを変えるときは、既存 Issue との互換性と Validator の移行方法も記録します。
 
 GitHub の Issue Forms の YAML 構文・必須設定は[公式仕様](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms)を参照してください。
