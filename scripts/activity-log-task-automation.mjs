@@ -189,7 +189,7 @@ async function assertPullRequestMatchesTask(pull, task, filePath) {
   assertMonthContentMatchesTask(Buffer.from(file.content, 'base64').toString('utf8'), task);
 }
 
-async function createOrReusePullRequest(task, filePath, monthRecord, baseHead, number) {
+async function createOrReusePullRequest(task, filePath, baseHead, number) {
   const branch = `automation/activity-log-issue-${number}`;
   let pull = await pullRequestForBranch(branch);
   if (!pull) {
@@ -270,10 +270,10 @@ async function verifyPublicActivity(task) {
   stop('unavailable', 'PUBLIC_ACTIVITY_NOT_VISIBLE', 'Pages deploy は成功しましたが、公開ページ上で対象日と活動内容を確認できませんでした');
 }
 
-async function completeIssue(number, task, pull, deployRun) {
+async function completeIssue(number, task, pull, deployRun, publicUrl) {
   const marker = `<!-- activity-log-automation:${number}:completed -->`;
   await addCommentOnce(number, marker,
-    `Activity Log の更新が完了しました。\n\n- 対象日: ${task.targetDate}\n- Pull Request: ${pull.html_url}\n- GitHub Pages: ${deployRun.html_url}\n- 実行: ${runUrl}`);
+    `Activity Log の更新が完了しました。\n\n- 対象日: ${task.targetDate}\n- Pull Request: ${pull.html_url}\n- 公開ページ: ${publicUrl}\n- Pages deploy: ${deployRun.html_url}\n- 実行: ${runUrl}`);
   await request(`/repos/${repo}/issues/${number}`, {method: 'PATCH', body: {state: 'closed', state_reason: 'completed'}});
 }
 
@@ -292,7 +292,8 @@ async function run() {
   const alreadyApplied = validation.status === 'rejected' && validation.reason?.code === 'DATE_ALREADY_RECORDED';
   const replay = alreadyApplied ? recoverPreviouslyAppliedTask(latest.trustedIssue) : null;
   if (validation.status !== 'valid' && replay?.status !== 'valid') {
-    await reportAuthorizedIssue(number, validation.reason.code, validation.reason.message);
+    const failure = replay?.reason ? replay : validation;
+    await reportAuthorizedIssue(number, failure.reason.code, failure.reason.message);
     return;
   }
   const task = validation.status === 'valid' ? validation.task : replay.task;
@@ -308,8 +309,8 @@ async function run() {
     if (!mainRecord.exists) stop('unavailable', 'MERGED_CONTENT_NOT_ON_MAIN', '対象日の記録が main にあることを確認できません');
     assertMonthContentMatchesTask(mainRecord.content, task);
     const deployed = await waitForPages(pull.merge_commit_sha);
-    await verifyPublicActivity(task);
-    await completeIssue(number, task, pull, deployed);
+    const publicUrl = await verifyPublicActivity(task);
+    await completeIssue(number, task, pull, deployed, publicUrl);
     return;
   }
   const checkedOutMonth = await readFile(path.join(rootDir, filePath), 'utf8').catch((error) => error.code === 'ENOENT' ? null : Promise.reject(error));
@@ -330,12 +331,12 @@ async function run() {
     return;
   }
 
-  const pull = await createOrReusePullRequest(task, filePath, monthRecord, baseHead, number);
+  const pull = await createOrReusePullRequest(task, filePath, baseHead, number);
   await enableAutoMerge(pull);
   const merged = await waitForMerge(pull.number);
   const deployed = await waitForPages(merged.merge_commit_sha);
-  await verifyPublicActivity(task);
-  await completeIssue(number, task, pull, deployed);
+  const publicUrl = await verifyPublicActivity(task);
+  await completeIssue(number, task, pull, deployed, publicUrl);
 }
 
 if (process.env.GITHUB_ACTIONS === 'true') {
