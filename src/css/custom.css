@@ -4,6 +4,8 @@
   --site-brand-secondary: #445555;
   --site-white: #ffffff;
   --site-black: #111111;
+  --site-hero-copy-background: var(--site-brand-secondary);
+  --site-hero-copy-text: var(--site-white);
 
   /* ライトテーマの役割色 */
   --site-link: #315c48;
@@ -164,3 +166,4 @@ html { scroll-behavior: smooth; }
 }
 
 .activityLogMonth h2 + ul { margin-bottom: 0; }
+
