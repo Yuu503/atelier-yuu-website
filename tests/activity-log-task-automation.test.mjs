@@ -29,6 +29,17 @@ test('Issue automation uses a pinned App token action, scoped permissions, and s
   assert.match(workflow, /permissions:\s*\r?\n\s*contents: read\r?\n\s*issues: read/);
 });
 
+test('PR の必須 build 完了後に Issue と PR の内容を再検証してから自動マージする', async () => {
+  const source = await readFile(new URL('../scripts/activity-log-task-automation.mjs', import.meta.url), 'utf8');
+  const buildCheck = source.indexOf('await waitForRequiredBuild(pull.head.sha)');
+  const issueCheck = source.indexOf('const latestBeforeMerge = await validateLatest(number, baseHead)', buildCheck);
+  const prCheck = source.indexOf('await assertPullRequestMatchesTask(pull, latestBeforeMerge.validation.task, filePath)', issueCheck);
+  const merge = source.indexOf('await enableAutoMerge(pull)', prCheck);
+  assert.ok(buildCheck >= 0 && issueCheck > buildCheck && prCheck > issueCheck && merge > prCheck);
+  assert.match(source, /ISSUE_CHANGED_BEFORE_MERGE/);
+  assert.match(source, /async function waitForRequiredBuild\(headSha\)/);
+});
+
 test('公開ページ検証は HTML text と Markdown 表示文を比較する', () => {
   assert.equal(toVisibleActivityText('**確認**した [PR #31](https://example.test/31) を見る'), '確認した PR #31 を見る');
   assert.equal(htmlToVisibleText('<p>確認した PR #31 を見る &amp; 続ける</p>'), '確認した PR #31 を見る & 続ける');
