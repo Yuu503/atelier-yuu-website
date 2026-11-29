@@ -32,6 +32,7 @@
 | 月別の活動記録（正本） | `docs/activity-log/YYYY/YYYY-MM.md` |
 | プライバシー・Cookie・利用条件・権利・運営・連絡先 | `docs/privacy-policy.md`、`docs/cookie-policy.md`、`docs/terms-of-use.md`、`docs/copyright-license.md`、`docs/site-policy.md`、`docs/contact.md` |
 | AI向け文書索引 | `AI-INDEX.md` |
+| Activity Log の GitHub Actions 自動実行 | `.github/workflows/activity-log-automation.yml`、`scripts/activity-log-task-automation.mjs` |
 | Docusaurusの設定・画面部品・スタイル | `docusaurus.config.ts`、`sidebars.ts`、`src/` |
 | 月別記録の検証・Recent Activity等の生成 | `scripts/` と `src/generated/` |
 
@@ -41,5 +42,7 @@
 
 - Docusaurusのページ構成は `docusaurus.config.ts` と `sidebars.ts` を確認して変更します。
 - Activity Logを変更する際は専用規約の検証手順に従います。既存活動を無断で書き換えたり、依頼対象期間外の活動を追加したりしません。
+- Activity Log の自動実行を変更する際は、Validator・Task Handler・Issue登録仕様との整合、最小権限、App tokenによるイベント連鎖、PR差分許可リスト、Pages公開確認を検証します。Issue本文をshellへ展開せず、失敗時にIssueをcloseしません。
 - 依存関係を更新する前に、`package.json` の `overrides` が依存グラフや脆弱性修正に与える影響を再評価します。必要な場合はロックファイルも更新し、ビルドと型チェックを確認します。
 - Docs全体へ影響するCSSを避け、特定ページの表示調整はページ専用クラスなどで範囲を限定します。
+
