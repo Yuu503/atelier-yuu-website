@@ -339,7 +339,8 @@ async function run() {
   await completeIssue(number, task, pull, deployed, publicUrl);
 }
 
-if (process.env.GITHUB_ACTIONS === 'true') {
+const invokedPath = process.argv[1] ? path.resolve(process.argv[1]) : null;
+if (process.env.GITHUB_ACTIONS === 'true' && invokedPath === fileURLToPath(import.meta.url)) {
   run().catch(async (error) => {
     const number = Number(process.env.ISSUE_NUMBER);
     if (error.status && Number.isSafeInteger(number) && number > 0) {
