@@ -49,5 +49,5 @@ GitHub Actions は月単位で `concurrency` を設定し、最新 base の取�
 
 `npm test` で Handler の単体テストと Validator との結合テストを実行します。テストは一時ディレクトリだけを変更し、実際の Activity Log を編集・公開しません。GitHub Actions からの認可・再取得・PR・自動マージ・Pages確認と結果記録は[Activity Log Task Automation](../.github/workflows/activity-log-automation.yml)および `scripts/activity-log-task-automation.mjs` を参照してください。実機設定と導入検証の状況は対象リポジトリの公開文書に秘密値を含めず、個人ハブ内の検証報告に整理します。
 
-PR 作成後は、その head SHA の必須 `build` 成功を待ち、Issue と月次正本を再取得して認可・公開用内容を再検証します。Issue または PR の内容が当初のタスクと変わっていれば自動マージを有効にせず停止します。
+PR 作成後は、その head SHA の必須 `build` 成功を待ち、PR を再取得して head SHA・base SHA が変わっていないことを確認したうえで、Issue と月次正本を再取得して認可・公開用内容を再検証します。Issue または PR の内容が当初のタスクと変わっていれば自動マージを有効にせず停止します。
 
