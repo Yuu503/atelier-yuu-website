@@ -15,7 +15,7 @@ permissions:
   issues: read
 
 concurrency:
-  group: activity-log-automation-${{ github.event.issue.number || inputs.issue-number || github.run_id }}
+  group: activity-log-automation-${{ github.event.issue.number || inputs['issue-number'] || github.run_id }}
   cancel-in-progress: false
 
 jobs:
