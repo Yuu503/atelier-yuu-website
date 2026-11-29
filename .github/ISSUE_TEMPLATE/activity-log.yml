@@ -1,6 +1,10 @@
 name: Activity Log 更新依頼
 description: 公開可能な個人活動を Activity Log に追加・訂正します。
 title: "Activity Log 更新依頼 - "
+type: Operation
+labels:
+  - activity-log
+  - automated
 body:
   - type: markdown
     attributes:
