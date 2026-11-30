@@ -4,7 +4,7 @@
 > 更新日: 2026-11-30
 > 作成者: Codex
 
-この文書は、Activity Log 更新依頼を実行側へ渡す前に検証する、AIを使わない決定的な処理の契約を定めます。入力契約の正本は[Activity Log 更新依頼 Issue の登録仕様](./activity-log-issue-registration.md)、月次記録の正本は `content/activity-log/YYYY/YYYY-MM.md` です。
+この文書は、Activity Log 更新依頼を実行側へ渡す前に検証する、AIを使わない決定的な処理の契約を定めます。入力契約の正本は[Activity Log 更新依頼 Issue の登録仕様](../procedures/activity-log-issue-registration.md)、月次記録の正本は `content/activity-log/YYYY/YYYY-MM.md` です。
 
 ## 責務と境界
 
@@ -18,7 +18,7 @@ Validator は GitHub Issue の未信頼データを受け取り、対象外・�
 4. **構文検証**: Issue Form YAML の `label` から生成される見出し、登録仕様の値、日付、公開可否申告、箇条書きを検証。
 5. **状態検証**: open・closed を含む完全な Issue 一覧と対象日を含む月次正本を照合。
 
-入力欄・見出し・タイトル接頭辞・Issue Type の既定値・必須ラベルの正本は [Issue Form YAML](../.github/ISSUE_TEMPLATE/activity-log.yml) です。フォームでは Type `Operation` を既定設定しますが、フォームを使わない登録クライアントでの必須実行条件ではありません。自動テストで YAML の型・フォームスキーマと Validator の契約を照合します。フォーム回答の各入力欄はラベルを `###` 見出しとして Issue 本文に出力します。本文中の投稿者申告は認可に使いません。Issue の値をコマンド、プロンプト、ファイルパスとして実行・解釈しません。成功時の活動記録と情報源も未信頼テキストのままです。公開可否チェックは投稿者の申告書式を確認するだけで、内容の機密性や事実性を保証しません。
+入力欄・見出し・タイトル接頭辞・Issue Type の既定値・必須ラベルの正本は [Issue Form YAML](../../.github/ISSUE_TEMPLATE/activity-log.yml) です。フォームでは Type `Operation` を既定設定しますが、フォームを使わない登録クライアントでの必須実行条件ではありません。自動テストで YAML の型・フォームスキーマと Validator の契約を照合します。フォーム回答の各入力欄はラベルを `###` 見出しとして Issue 本文に出力します。本文中の投稿者申告は認可に使いません。Issue の値をコマンド、プロンプト、ファイルパスとして実行・解釈しません。成功時の活動記録と情報源も未信頼テキストのままです。公開可否チェックは投稿者の申告書式を確認するだけで、内容の機密性や事実性を保証しません。
 
 `type` プロパティが存在し、値が信頼できる `null` の場合は Type 未設定として許可します。プロパティ欠落、応答の取得不能、形式不正は未設定と同一視せず `unavailable` にします。設定済みの Type は `Operation` のみ許可し、`Bug`、`Feature` など別の値は `rejected` にします。Type を省略しても認可、必須ラベル、タイトル・本文、Issue 一覧、月次記録の状態検証はすべて必要です。
 
@@ -62,7 +62,7 @@ Issue #10・#11 の技術検証と旧形式の #12・#13 は登録仕様の Acti
 
 ## Handler との境界
 
-Validator 成功は実行権限や更新完了を意味しません。呼び出し元は [`Activity Log Task Handler`](./activity-log-task-handler.md) を使う場合、書込直前に投稿者・Issue 内容・外部状態を再取得し、Validator の `valid` 結果を渡します。ローカル排他、再検証、競合検出、冪等性の実装詳細と GitHub Actions における将来の分散競合対策は Handler 文書を参照してください。Issue・月次記録・許可設定の状態を長期間キャッシュして実行してはいけません。
+Validator 成功は実行権限や更新完了を意味しません。呼び出し元は [`Activity Log Task Handler`](./activity-log-task-handler.md) を使う場合、書込直前に投稿者・Issue 内容・外部状態を再取得し、Validator の `valid` 結果を渡します。ローカル排他、再検証、競合検出、冪等性の実装詳細は Handler 文書を参照してください。GitHub Actions workflow の concurrency group は同じ workflow 内の実行を直列化しますが、別の workflow や外部プロセスとの競合を制御するものではありません。Issue・月次記録・許可設定の状態を長期間キャッシュして実行してはいけません。
 
 ## 開発時の確認
 

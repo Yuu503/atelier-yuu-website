@@ -24,12 +24,25 @@ test('public pages and monthly Activity Log records live under content/', async 
 
 test('operational Activity Log manuals remain in docs/ and out of content/', async () => {
   for (const file of [
-    'activity-log-guidelines.md', 'activity-log-issue-registration.md',
-    'activity-log-issue-validator.md', 'activity-log-task-handler.md',
+    'policies/activity-log-guidelines.md', 'procedures/activity-log-issue-registration.md',
+    'design/activity-log-issue-validator.md', 'design/activity-log-task-handler.md',
   ]) {
     assert.equal(await exists(`../docs/${file}`), true, `docs/${file} should remain`);
     assert.equal(await exists(`../content/${file}`), false, `content/${file} must not be published`);
   }
+});
+
+test('docs/ has an index and only the used classification folders', async () => {
+  for (const file of [
+    'README.md', 'INDEX.md',
+    'policies/README.md', 'design/README.md', 'procedures/README.md',
+  ]) {
+    assert.equal(await exists(`../docs/${file}`), true, `docs/${file} should exist`);
+  }
+  for (const folder of ['policies', 'design', 'procedures']) {
+    assert.equal(await exists(`../docs/${folder}/INDEX.md`), false, `docs/${folder}/INDEX.md is unnecessary`);
+  }
+  assert.equal(await exists('../docs/reports'), false, 'unused docs/reports should not be created');
 });
 
 test('Activity Log automation separates the content file path from its public URL', async () => {

@@ -5,7 +5,7 @@ import {load, JSON_SCHEMA} from 'js-yaml';
 import {activityLogIssueContract, validateActivityLogIssueInput} from '../scripts/activity-log-issue-validator.mjs';
 
 const formPath = new URL('../.github/ISSUE_TEMPLATE/activity-log.yml', import.meta.url);
-const registrationPath = new URL('../docs/activity-log-issue-registration.md', import.meta.url);
+const registrationPath = new URL('../docs/procedures/activity-log-issue-registration.md', import.meta.url);
 const formSource = readFileSync(formPath, 'utf8');
 
 const topLevelKeys = new Set(['name', 'description', 'title', 'labels', 'assignees', 'type', 'projects', 'body']);
@@ -127,6 +127,9 @@ test('Issue Form を正本として Validator と API 本文例の契約を照�
   const registration = readFileSync(registrationPath, 'utf8').replaceAll('\r\n', '\n');
   const jsonExample = registration.match(/```json\n([\s\S]*?)\n```/)?.[1];
   assert.ok(jsonExample, 'registration document includes a REST API example');
+  assert.match(registration, /JSON\s+全体は入力形式を示すための\*\*架空例\*\*/);
+  assert.match(registration, /### 良い例・悪い例[\s\S]*例4:/);
+  assert.doesNotMatch(registration, /今後の作業範囲/u);
   const request = JSON.parse(jsonExample);
   assert.ok(request.title.startsWith(form.title));
   assert.equal(request.type, form.type);
