@@ -13,8 +13,6 @@ slug: /methodology/case-studies/activity-log-automation-details
 
 Activity Log は、個人の技術的な活動を選び、月ごとの公開記録にまとめる取り組みです。この事例では、過去の活動を探して記録案にする AI と、入力を検証してサイトへ反映するプログラムをつなぎました。目的は投稿を増やすことではなく、活動を振り返り、公開できる記録を安全に扱うための流れを作ることです。
 
-> **タスク管理をするのではなく、タスク管理する方法や仕組みを作る。**
-
 ここでは実装の背景と判断を紹介します。Issue の登録手順は[登録手順書](https://github.com/Yuu503/atelier-yuu-website/blob/main/docs/procedures/activity-log-issue-registration.md)、入力契約と処理境界は[Validator の設計](https://github.com/Yuu503/atelier-yuu-website/blob/main/docs/design/activity-log-issue-validator.md)と[Handler の設計](https://github.com/Yuu503/atelier-yuu-website/blob/main/docs/design/activity-log-task-handler.md)にまとめています。
 
 ## 仕組みの全体像

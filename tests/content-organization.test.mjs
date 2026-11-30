@@ -109,6 +109,7 @@ test('category pages use Docusaurus document cards and sidebars include their di
   assert.match(introduction, /\[Activity Log の詳細\]\(\.\/activity-log-automation-details\)/u, 'the introduction should link to its technical details');
   assert.doesNotMatch(introduction, /github\.com|Validator|Task Handler|workflow_dispatch/u, 'the general introduction should avoid implementation terms and docs links');
   assert.doesNotMatch(introduction, /タスク管理をするのではなく/u, 'the general introduction should not include the repeated site-wide motto');
+  assert.doesNotMatch(details, /タスク管理をするのではなく/u, 'the technical detail page should not repeat the site-wide motto');
   assert.match(introduction, /```mermaid\nflowchart TD[\s\S]*?問題あり[\s\S]*?公開せず保留/u, 'the general introduction should show the publication flow and hold path');
   assert.match(details, /```mermaid\nflowchart TD/u, 'the details page should retain its processing diagram');
   assert.match(details, /docs\/procedures\/activity-log-issue-registration\.md/u, 'the details page should retain operational references');
