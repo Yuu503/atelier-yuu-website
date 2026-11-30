@@ -9,6 +9,7 @@
     "prestart": "node scripts/prepare-activity-log.mjs",
     "build": "docusaurus build",
     "prebuild": "node scripts/prepare-activity-log.mjs",
+    "postbuild": "node scripts/verify-content-build.mjs",
     "swizzle": "docusaurus swizzle",
     "deploy": "docusaurus deploy",
     "clear": "docusaurus clear",

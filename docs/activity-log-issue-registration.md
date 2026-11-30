@@ -10,9 +10,9 @@ Issue Form [`.github/ISSUE_TEMPLATE/activity-log.yml`](../.github/ISSUE_TEMPLATE
 
 - Issue Form: `.github/ISSUE_TEMPLATE/activity-log.yml`
 - 登録条件と API/CLI 手順: `docs/activity-log-issue-registration.md`
-- 活動の正本: `docs/activity-log/YYYY/YYYY-MM.md`
+- 活動の正本: `content/activity-log/YYYY/YYYY-MM.md`
 - 記録規約: `docs/activity-log-guidelines.md`
-- 更新対象月の実例: `docs/activity-log/2026/2026-11.md`
+- 更新対象月の実例: `content/activity-log/2026/2026-11.md`
 
 リポジトリルートからの相対パスです。月次 Markdown の既存形式と活動記録の規約を優先します。
 
@@ -33,7 +33,7 @@ Issue Form [`.github/ISSUE_TEMPLATE/activity-log.yml`](../.github/ISSUE_TEMPLATE
 
 ## 重複確認
 
-登録前に GitHub Issues を対象リポジトリ全体で検索し、同じ日付の Activity Log 更新依頼が open・closed のどちらにもないことを確認します。タイトルの完全一致だけに頼らず、本文の `対象日` も調べます。必要に応じて `docs/activity-log/YYYY/YYYY-MM.md` に同日見出しがあるか確認します。既存の日次記録がある場合、`新規追加` は重複として登録せず、`既存日の訂正` は根拠のある訂正内容が特定できるときだけ登録できます。既存の同日 Issue が open・closed のいずれかにある場合は、重ねて作成せず、既存 Issue の状態と月次記録を確認して依頼元へ報告します。
+登録前に GitHub Issues を対象リポジトリ全体で検索し、同じ日付の Activity Log 更新依頼が open・closed のどちらにもないことを確認します。タイトルの完全一致だけに頼らず、本文の `対象日` も調べます。必要に応じて `content/activity-log/YYYY/YYYY-MM.md` に同日見出しがあるか確認します。既存の日次記録がある場合、`新規追加` は重複として登録せず、`既存日の訂正` は根拠のある訂正内容が特定できるときだけ登録できます。既存の同日 Issue が open・closed のいずれかにある場合は、重ねて作成せず、既存 Issue の状態と月次記録を確認して依頼元へ報告します。
 
 PoC の Issue #12 と #13 は、どちらも対象日 `2026-11-27` の更新依頼でした。タイトルの接頭辞が異なっていても対象日を使って照合します。
 
