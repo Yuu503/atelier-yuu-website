@@ -16,7 +16,7 @@
 | 方法論 | `content/methodology.md`, `content/task-management.md` | 前者は進め方、後者はタスク管理の考え方 |
 | 調査・技術検証 | `content/research.md`, `content/task-management-validation.md` | 結果、報告、未検証の条件を区別 |
 | サイト公開環境 | `content/environment.md` | 公開設定で確認できたサイト情報 |
-| 日々の活動記録 | `content/activity-log/YYYY/YYYY-MM.md` | 月次Markdownが唯一の正本。形式と運用は `docs/activity-log-guidelines.md`、Issue Formと入力契約の正本は `.github/ISSUE_TEMPLATE/activity-log.yml`。フォームの既定 Type `Operation` はAPI/CLIでの必須条件ではなく、指定不能なら省略して登録します。登録条件は `docs/activity-log-issue-registration.md`、Validatorの入出力と境界は `docs/activity-log-issue-validator.md`、検証済みタスクを月次Markdownへ反映する契約は `docs/activity-log-task-handler.md` を参照 |
+| 個人の技術的な活動記録 | `content/activity-log/YYYY/YYYY-MM.md` | 月次Markdownが唯一の正本。記録対象・文章品質・選別と集約の正本は `docs/activity-log-guidelines.md`。AIの調査・選別・生成・公開前自己確認・登録手順は `docs/activity-log-issue-registration.md`、Issue Formと入力契約の正本は `.github/ISSUE_TEMPLATE/activity-log.yml`。フォームの既定 Type `Operation` はAPI/CLIでの必須条件ではなく、指定不能なら省略して登録します。Validatorの入出力と境界は `docs/activity-log-issue-validator.md`、検証済みタスクを月次Markdownへ反映する契約は `docs/activity-log-task-handler.md` を参照 |
 | Activity Log 自動処理 | `.github/workflows/activity-log-automation.yml`, `scripts/activity-log-task-automation.mjs` | 信頼済み main から Issue を再取得し、Validator・Handler・App認証・PR・必須CI・Pages公開確認を行う。失敗時はIssueをcloseしない |
 | 運営と利用条件 | `content/privacy-policy.md`, `content/cookie-policy.md`, `content/terms-of-use.md`, `content/copyright-license.md`, `content/site-policy.md`, `content/contact.md` | 実際の設定に基づき更新し、未承認の連絡先や利用許諾を作らない |
 
