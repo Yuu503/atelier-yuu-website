@@ -32,6 +32,11 @@ function validDate(value) {
     && date.getUTCDate() === day;
 }
 
+function normalizeBodyDate(value) {
+  const match = value.match(/^(\d{4}-\d{2}-\d{2})(?:（JST）)?$/);
+  return match && validDate(match[1]) ? match[1] : null;
+}
+
 function normalizeBody(body) {
   if (typeof body !== 'string') return null;
   return body.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
@@ -121,11 +126,10 @@ export function validateActivityLogIssueInput(issue) {
   }
 
   const values = parsed.sections;
-  const dateMatch = values['対象日（JST）'].match(/^(\d{4}-\d{2}-\d{2})（JST）$/);
-  if (!dateMatch || !validDate(dateMatch[1])) {
-    return result('rejected', 'syntax', 'INVALID_BODY_DATE', '本文の日付は実在する YYYY-MM-DD（JST）で指定してください');
+  const targetDate = normalizeBodyDate(values['対象日（JST）']);
+  if (!targetDate) {
+    return result('rejected', 'syntax', 'INVALID_BODY_DATE', '本文の日付は実在する YYYY-MM-DD 形式（旧形式 YYYY-MM-DD（JST）も可）で指定してください');
   }
-  const targetDate = dateMatch[1];
   if (targetDate !== titleDate) return result('rejected', 'syntax', 'TITLE_BODY_DATE_MISMATCH', 'タイトルと本文の日付が一致しません');
 
   const taskKind = values['依頼種別'];
@@ -158,6 +162,16 @@ function isActivityRequest(issue) {
   return body !== null && /^#{2,3} 対象日（JST）$/m.test(body) && /^#{2,3} 依頼種別$/m.test(body);
 }
 
+function hasActivityRequestDate(issue, targetDate) {
+  if (typeof issue?.title === 'string' && issue.title.startsWith(titlePrefix)) {
+    const titleDate = issue.title.slice(titlePrefix.length);
+    if (validDate(titleDate) && titleDate === targetDate) return true;
+  }
+  const body = normalizeBody(issue?.body);
+  const bodyDate = body?.match(/^#{2,3} 対象日（JST）\n([^\n]*)$/m)?.[1];
+  return bodyDate !== undefined && normalizeBodyDate(bodyDate) === targetDate;
+}
+
 export function validateActivityLogIssueState(task, state) {
   if (!state || state.issuesComplete !== true || !Array.isArray(state.issues)) {
     return result('unavailable', 'state', 'ISSUE_LIST_INCOMPLETE', 'open・closed を含む Issue 一覧を完全に確認できません');
@@ -168,8 +182,7 @@ export function validateActivityLogIssueState(task, state) {
 
   const duplicates = state.issues.filter((issue) => issue?.number !== state.currentIssueNumber
     && isActivityRequest(issue)
-    && (issue.title === `${titlePrefix}${task.targetDate}`
-      || normalizeBody(issue.body)?.match(/^#{2,3} 対象日（JST）\n(\d{4}-\d{2}-\d{2})（JST）$/m)?.[1] === task.targetDate));
+    && hasActivityRequestDate(issue, task.targetDate));
   if (duplicates.length) {
     return {...result('rejected', 'state', 'DUPLICATE_ISSUE', '同じ対象日の Activity Log 更新依頼が既に存在します'), duplicates: duplicates.map(({number, state: issueState}) => ({number, state: issueState}))};
   }

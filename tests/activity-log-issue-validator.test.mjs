@@ -120,11 +120,23 @@ test('必須見出しの欠落・重複を拒否する', () => {
 
 test('実在しない日付とタイトル・本文の不一致を拒否する', () => {
   assert.equal(validateActivityLogIssueInput(cloneIssue({title: 'Activity Log 更新依頼 - 2026-02-29'})).reason.code, 'INVALID_TITLE_DATE');
-  const body = formEquivalentIssueFixture.body.replace('2026-11-28（JST）', '2026-11-27（JST）');
+  const body = formEquivalentIssueFixture.body.replace('2026-11-28（JST）', '2026-11-27');
   assert.equal(validateActivityLogIssueInput(cloneIssue({body})).reason.code, 'TITLE_BODY_DATE_MISMATCH');
+  for (const invalidDate of ['2026/11/28', '2026-02-29', '2026-11-28（UTC）', '2026-11-28（JST） extra']) {
+    const invalidBody = formEquivalentIssueFixture.body.replace('2026-11-28（JST）', invalidDate);
+    assert.equal(validateActivityLogIssueInput(cloneIssue({body: invalidBody})).reason.code, 'INVALID_BODY_DATE');
+  }
   const earlyYearBody = formEquivalentIssueFixture.body.replaceAll('2026-11-28', '0099-02-28');
   const earlyYear = cloneIssue({title: 'Activity Log 更新依頼 - 0099-02-28', body: earlyYearBody});
   assert.equal(validateActivityLogIssueInput(earlyYear).status, 'parsed');
+});
+
+test('標準日付と旧形式日付を同じ対象日として正規化する', () => {
+  const standardBody = formEquivalentIssueFixture.body.replace('2026-11-28（JST）', '2026-11-28');
+  const legacy = validateActivityLogIssueInput(cloneIssue());
+  const standard = validateActivityLogIssueInput(cloneIssue({body: standardBody}));
+  assert.equal(legacy.task.targetDate, '2026-11-28');
+  assert.equal(standard.task.targetDate, '2026-11-28');
 });
 
 test('公開可否が未確認または余分な確認値を含む場合は拒否する', () => {
@@ -152,9 +164,22 @@ test('同日依頼の重複をタイトルと本文の両方で検出する', ()
   for (const duplicate of [
     {number: 20, title: 'Activity Log 更新依頼 - 2026-11-28', state: 'closed'},
     {number: 21, title: '旧形式の活動更新', body: '### 対象日（JST）\n2026-11-28（JST）\n\n### 依頼種別\n既存日の訂正', state: 'open'},
+    {number: 22, title: '異なるタイトル', body: '### 対象日（JST）\n2026-11-28\n\n### 依頼種別\n新規追加', state: 'open'},
   ]) {
     const result = validateActivityLogIssueState({targetDate: '2026-11-28', taskKind: '新規追加'}, {
       issuesComplete: true, issues: [duplicate], currentIssueNumber: 18, monthRecord: {available: true, exists: false},
+    });
+    assert.equal(result.reason.code, 'DUPLICATE_ISSUE');
+  }
+});
+
+test('標準形式と旧形式をまたぐ同日本文は重複として扱う', () => {
+  for (const bodyDate of ['2026-11-28', '2026-11-28（JST）']) {
+    const result = validateActivityLogIssueState({targetDate: '2026-11-28', taskKind: '新規追加'}, {
+      issuesComplete: true,
+      issues: [{number: 23, title: 'Activity Log 更新依頼 - 2026-11-27', body: `### 対象日（JST）\n${bodyDate}\n\n### 依頼種別\n既存日の訂正`, state: 'closed'}],
+      currentIssueNumber: 18,
+      monthRecord: {available: true, exists: false},
     });
     assert.equal(result.reason.code, 'DUPLICATE_ISSUE');
   }

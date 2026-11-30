@@ -1,7 +1,7 @@
 # Activity Log 更新依頼 Issue の登録仕様
 
 > 作成日: 2026-11-29
-> 更新日: 2026-11-30
+> 更新日: 2026-12-01
 > 作成者: Codex
 
 Issue Form [`.github/ISSUE_TEMPLATE/activity-log.yml`](../../.github/ISSUE_TEMPLATE/activity-log.yml) を、入力項目・見出し・必須設定・選択肢・タイトル接頭辞・Issue Type の既定値・ラベルの正本とします。AI が API/CLI から登録する場合も、登録のたびにこの YAML を直接読み、フォームと同じ Markdown 本文・適用可能なメタデータを組み立ててください。この文書は、フォームだけでは表現できない登録条件、公開可否、重複確認、API/CLI の作成・再取得手順を定めます。活動を選別・記述する判断基準の正本は [Activity Log の記録・更新規約](../policies/activity-log-guidelines.md) です。AI は同規約を先に読み、以下の手順に従って調査・選別・集約・生成・自己確認を行います。
@@ -113,7 +113,7 @@ Issue Type `Operation` は既存の仕組みに基づく運用作業を表し、
 
 ## 必須項目と本文形式
 
-Issue Form の入力欄は各 `label` を `###` 見出しにして Issue 本文へ変換されます。API/CLI でも同じ見出しと順序を使います。実際の見出し、必須欄、選択肢は登録時に YAML から読み取ってください。Issue Type とラベルは本文ではなく GitHub Issue メタデータに設定します。
+Issue Form の入力欄は各 `label` を `###` 見出しにして Issue 本文へ変換されます。API/CLI でも同じ見出しと順序を使います。実際の見出し、必須欄、選択肢は登録時に YAML から読み取ってください。Issue Type とラベルは本文ではなく GitHub Issue メタデータに設定します。本文の `対象日（JST）` 欄は `YYYY-MM-DD` を標準形式とします。Validator は移行互換のため完全一致する旧形式 `YYYY-MM-DD（JST）` も受け入れます。両方とも同じ日付として扱い、タイトルとの一致と実在日付の確認を行います。
 
 情報収集結果が `活動あり` の場合だけ登録します。活動記録は日付見出しや月次ファイルにそのまま移せる短い内容とし、実施・確認・検討を区別します。取得失敗・活動なしの報告を Issue 本文に変換しないでください。API の本文例は Issue Form の各入力欄を Markdown 化した例です。
 
@@ -126,7 +126,7 @@ Issue Form の入力欄は各 `label` を `###` 見出しにして Issue 本文�
 ```json
 {
   "title": "Activity Log 更新依頼 - 2026-11-29",
-  "body": "### 対象日（JST）\n2026-11-29（JST）\n\n### 依頼種別\n新規追加\n\n### 情報収集結果\n活動あり\n\n### 公開用活動記録\n- Docusaurusサイトのnpm scriptsを確認し、Activity Logデータの検証をビルド前に実行する構成を整理しました。\n- GitHub Actionsのpull_request用workflowにNode.jsのテスト実行を設定し、Issue入力検証の境界ケースを確認しました。\n- Docusaurusのcontent配置とrouteBasePathを確認し、開発運用文書が公開Docsに含まれない構成を検証しました。\n\n### 情報収集元\n- 架空の公開テストリポジトリにある変更記録\n\n### 公開可否\n- [x] 個人として公開可能と確認済み",
+  "body": "### 対象日（JST）\n2026-11-29\n\n### 依頼種別\n新規追加\n\n### 情報収集結果\n活動あり\n\n### 公開用活動記録\n- Docusaurusサイトのnpm scriptsを確認し、Activity Logデータの検証をビルド前に実行する構成を整理しました。\n- GitHub Actionsのpull_request用workflowにNode.jsのテスト実行を設定し、Issue入力検証の境界ケースを確認しました。\n- Docusaurusのcontent配置とrouteBasePathを確認し、開発運用文書が公開Docsに含まれない構成を検証しました。\n\n### 情報収集元\n- 架空の公開テストリポジトリにある変更記録\n\n### 公開可否\n- [x] 個人として公開可能と確認済み",
   "type": "Operation",
   "labels": ["activity-log", "automated"]
 }
