@@ -12,6 +12,7 @@
 | --- | --- | --- |
 | プロフィール・概要・考え方・公開環境 | `content/about/index.md`, `content/about/overview.md`, `content/about/philosophy.md`, `content/about/environment.md` | `index.md` がカテゴリ入口。経歴・活動を推測で補わない |
 | 方法論・タスク管理 | `content/methodology/index.md`, `content/methodology/task-management.md` | 前者は進め方、後者はタスク管理の考え方 |
+| 方法論の実践事例 | `content/methodology/case-studies/index.md`, `content/methodology/case-studies/activity-log-automation.md` | Activity Log 自動運用を設計思想・確認済みの証跡・未検証範囲とともに紹介 |
 | 調査・技術検証 | `content/research/index.md`, `content/research/task-management-validation.md` | 結果、報告、未検証の条件を区別 |
 | サイト案内・運営・ブランド | `content/website/index.md`, `content/website/site-guide.md`, `content/website/site-policy.md`, `content/website/brand-colors.md` | 公開設定と承認済み方針に基づいて更新 |
 | 法的情報・利用条件 | `content/legal/index.md`, `content/legal/privacy-policy.md`, `content/legal/cookie-policy.md`, `content/legal/terms-of-use.md`, `content/legal/copyright-license.md` | 実際の設定に基づき、未承認の連絡先や利用許諾を作らない |

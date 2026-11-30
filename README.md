@@ -42,6 +42,7 @@ npm run build
 - `content/contact.md`: 独立した問い合わせ案内
 - `AI-INDEX.md`: AI向けコンテンツ索引
 - `content/methodology/task-management.md`, `content/research/task-management-validation.md`: タスク管理の考え方と技術検証
+- `content/methodology/case-studies/`: 方法論の実践事例。Activity Log 自動運用の紹介と、カテゴリ内のページ一覧を掲載します。
 - `content/activity-log/YYYY/YYYY-MM.md`: Activity Logの月次正本。個人の技術的な活動を選別し、記録規約に従って記載します。
 - `scripts/activity-log-data.mjs`, `scripts/prepare-activity-log.mjs`: 月次Markdownの読み込み・検証とトップページ用データの生成。
 - `.github/ISSUE_TEMPLATE/activity-log.yml`: Activity Log更新依頼のフォームと入力契約の正本。フォームの既定 Type `Operation` とAIの必須登録条件は異なります。API/CLIでTypeを設定できない場合も省略して実際に登録し、登録後にタイトル・本文・必須ラベルを再取得確認します。AIの登録条件・手順は [`docs/procedures/activity-log-issue-registration.md`](docs/procedures/activity-log-issue-registration.md) を参照してください。

@@ -10,7 +10,8 @@ const exists = async (file) => access(file).then(() => true, () => false);
 const publicRoutes = [
   'docs/overview/index.html', 'docs/site-guide/index.html', 'docs/about/index.html',
   'docs/brand-colors/index.html', 'docs/philosophy/index.html', 'docs/methodology/index.html',
-  'docs/task-management/index.html', 'docs/research/index.html',
+  'docs/task-management/index.html', 'docs/methodology/case-studies/index.html',
+  'docs/methodology/case-studies/activity-log-automation/index.html', 'docs/research/index.html',
   'docs/task-management-validation/index.html', 'docs/environment/index.html',
   'docs/activity-log/index.html', 'docs/activity-log/2026/2026-10/index.html',
   'docs/activity-log/2026/2026-11/index.html', 'docs/contact/index.html',
@@ -24,7 +25,8 @@ for (const route of publicRoutes) {
 }
 
 const categoryPages = [
-  ['docs/methodology/index.html', '/docs/methodology', ['/docs/task-management']],
+  ['docs/methodology/index.html', '/docs/methodology', ['/docs/task-management', '/docs/methodology/case-studies']],
+  ['docs/methodology/case-studies/index.html', '/docs/methodology/case-studies', ['/docs/methodology/case-studies/activity-log-automation']],
   ['docs/research/index.html', '/docs/research', ['/docs/task-management-validation']],
   ['docs/website/index.html', '/docs/website', ['/docs/site-guide', '/docs/site-policy', '/docs/brand-colors']],
   ['docs/legal/index.html', '/docs/legal', ['/docs/privacy-policy', '/docs/cookie-policy', '/docs/terms-of-use', '/docs/copyright-license']],
