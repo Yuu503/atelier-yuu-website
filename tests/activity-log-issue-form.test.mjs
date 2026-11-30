@@ -142,3 +142,16 @@ test('Issue Form を正本として Validator と API 本文例の契約を照�
   assert.ok(request.body.includes('- [x] 個人として公開可能と確認済み'));
   assert.equal(validateActivityLogIssueInput({title: request.title, body: request.body}).status, 'parsed');
 });
+
+test('Issue Form の標準日付と登録仕様の JSON 例が Validator の構文契約を通る', () => {
+  const form = parseSafeForm();
+  const dateField = form.body.find((field) => field.id === 'target_date');
+  const placeholder = dateField.attributes.placeholder;
+  assert.match(placeholder, /^\d{4}-\d{2}-\d{2}$/);
+
+  const registration = readFileSync(registrationPath, 'utf8').replaceAll('\r\n', '\n');
+  const example = JSON.parse(registration.match(/```json\n([\s\S]*?)\n```/)?.[1]);
+  assert.equal(validateActivityLogIssueInput({title: example.title, body: example.body}).status, 'parsed');
+  const formDateBody = example.body.replace(/(?<=### 対象日（JST）\n)[^\n]+/, placeholder);
+  assert.equal(validateActivityLogIssueInput({title: example.title.replace(/\d{4}-\d{2}-\d{2}$/, placeholder), body: formDateBody}).status, 'parsed');
+});
