@@ -14,38 +14,65 @@ import type {SidebarsConfig} from '@docusaurus/plugin-content-docs';
  */
 const sidebars: SidebarsConfig = {
   guideSidebar: [
-    {type: 'doc', id: 'overview', label: 'Overview'},
-    {type: 'doc', id: 'site-guide', label: 'Site Guide'},
+    {type: 'doc', id: 'about/overview', label: 'Overview'},
+    {type: 'doc', id: 'website/site-guide', label: 'Site Guide'},
   ],
   aboutSidebar: [
-    {type: 'doc', id: 'about', label: 'プロフィール'},
-    {type: 'doc', id: 'environment', label: '公開サイトの環境'},
+    {
+      type: 'category',
+      label: 'プロフィール',
+      link: {type: 'doc', id: 'about/index'},
+      items: [
+        {type: 'doc', id: 'about/overview'},
+        {type: 'doc', id: 'about/philosophy'},
+        {type: 'doc', id: 'about/environment'},
+      ],
+    },
   ],
   philosophySidebar: [
-    {type: 'doc', id: 'philosophy', label: '考え方'},
+    {type: 'doc', id: 'about/philosophy', label: '考え方'},
   ],
   methodologySidebar: [
-    {type: 'doc', id: 'methodology', label: '方法論'},
-    {type: 'doc', id: 'task-management', label: 'タスク管理の方法'},
+    {
+      type: 'category',
+      label: '方法論',
+      link: {type: 'doc', id: 'methodology/index'},
+      items: [{type: 'doc', id: 'methodology/task-management'}],
+    },
   ],
   researchSidebar: [
-    {type: 'doc', id: 'research', label: '調査・実践'},
-    {type: 'doc', id: 'task-management-validation', label: '定期実行の技術検証'},
+    {
+      type: 'category',
+      label: '調査・実践',
+      link: {type: 'doc', id: 'research/index'},
+      items: [{type: 'doc', id: 'research/task-management-validation'}],
+    },
+  ],
+  legalSidebar: [
+    {
+      type: 'category',
+      label: '利用条件とポリシー',
+      link: {type: 'doc', id: 'legal/index'},
+      items: [
+        {type: 'doc', id: 'legal/privacy-policy'},
+        {type: 'doc', id: 'legal/cookie-policy'},
+        {type: 'doc', id: 'legal/terms-of-use'},
+        {type: 'doc', id: 'legal/copyright-license'},
+      ],
+    },
   ],
   policiesSidebar: [
     {
       type: 'category',
-      label: 'サイト運営',
-      collapsible: false,
+      label: 'ウェブサイト',
+      link: {type: 'doc', id: 'website/index'},
       items: [
-        {type: 'doc', id: 'privacy-policy', label: 'プライバシーポリシー'},
-        {type: 'doc', id: 'cookie-policy', label: 'Cookieポリシー'},
-        {type: 'doc', id: 'terms-of-use', label: '利用規約'},
-        {type: 'doc', id: 'copyright-license', label: '著作権とライセンス'},
-        {type: 'doc', id: 'site-policy', label: 'サイト運営について'},
-        {type: 'doc', id: 'contact', label: 'お問い合わせ'},
+        {type: 'doc', id: 'website/site-guide'},
+        {type: 'doc', id: 'website/site-policy'},
+        {type: 'doc', id: 'website/brand-colors'},
       ],
     },
+    {type: 'doc', id: 'contact', label: 'お問い合わせ'},
   ],
   activityLogSidebar: [
     {

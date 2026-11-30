@@ -1,13 +1,14 @@
 ---
 title: Cookie Policy
 description: Cookieとブラウザー内ストレージの利用状況。
-displayed_sidebar: policiesSidebar
+displayed_sidebar: legalSidebar
+slug: /cookie-policy
 ---
 
 # Cookieポリシー
 
 > 作成日: 2026-11-29
-> 更新日: 2026-11-29
+> 更新日: 2026-11-30
 > 作成者: Codex
 
 ## このサイトのCookie
@@ -20,4 +21,4 @@ Docusaurusの表示設定により、ライト・ダークのテーマ選択を�
 
 ## 外部フォント
 
-Google Fontsを読み込む設定があります。Google Fontsへの接続に伴う情報の扱いは[Google Privacy Policy](https://policies.google.com/privacy)をご確認ください。詳細は[Privacy Policy](./privacy-policy)にも記載しています。
+Google Fontsを読み込む設定があります。Google Fontsへの接続に伴う情報の扱いは[Google Privacy Policy](https://policies.google.com/privacy)をご確認ください。詳細は[Privacy Policy](/docs/privacy-policy)にも記載しています。

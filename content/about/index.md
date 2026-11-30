@@ -2,6 +2,7 @@
 title: About
 description: Atelier Yuu と Yuu503 について。
 slug: /about
+displayed_sidebar: aboutSidebar
 ---
 
 # プロフィール
@@ -31,7 +32,7 @@ C# / .NET を中心としたソフトウェア開発を経験し、現在は技�
 
 現在は、AIを活用したソフトウェア開発・運用環境の構築や、人間とAIが協働するための方法論の研究・実践に取り組んでいます。
 
-関連する取り組みや検証は、[Methodology](./methodology)、[Research](./research)、[Activity Log](./activity-log)で紹介しています。
+関連する取り組みや検証は、[Methodology](/docs/methodology)、[Research](/docs/research)、[Activity Log](/docs/activity-log)で紹介しています。
 
 ## 専門領域・強み
 
@@ -77,7 +78,7 @@ C# / .NET を中心としたソフトウェア開発を経験し、現在は技�
 
 異なる経験や考え方を持つ方との議論を大切にし、互いに学び、成長できる機会につながればと考えています。
 
-連絡方法については[Contact](./contact)をご覧ください。
+連絡方法については[Contact](/docs/contact)をご覧ください。
 
 ## 趣味
 
@@ -88,9 +89,15 @@ C# / .NET を中心としたソフトウェア開発を経験し、現在は技�
 ## 関連リンク
 
 - [GitHub](https://github.com/Yuu503)
-- [Overview](./overview)
-- [Methodology](./methodology)
-- [Research](./research)
-- [Activity Log](./activity-log)
+- [Overview](/docs/overview)
+- [Methodology](/docs/methodology)
+- [Research](/docs/research)
+- [Activity Log](/docs/activity-log)
 - [このサイトのソースコード](https://github.com/Yuu503/atelier-yuu-website)
+
+import DocCardList from '@theme/DocCardList';
+
+## このカテゴリのページ
+
+<DocCardList />
 

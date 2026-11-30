@@ -1,13 +1,14 @@
 ---
 title: Privacy Policy
 description: Atelier Yuuにおける訪問者情報の取り扱い。
-displayed_sidebar: policiesSidebar
+displayed_sidebar: legalSidebar
+slug: /privacy-policy
 ---
 
 # プライバシーポリシー
 
 > 作成日: 2026-11-29
-> 更新日: 2026-11-29
+> 更新日: 2026-11-30
 > 作成者: Codex
 
 本ページでは、現在公開しているサイトの実装と設定に基づき、訪問時の情報の取り扱いを説明します。サイトの機能や外部サービスを変更した場合は、内容を見直します。
@@ -28,4 +29,4 @@ displayed_sidebar: policiesSidebar
 
 ## お問い合わせ
 
-サイトについての連絡方法は[Contact](./contact)をご覧ください。公開Issueを利用する場合、個人情報、認証情報、業務・機密情報を投稿しないでください。
+サイトについての連絡方法は[Contact](/docs/contact)をご覧ください。公開Issueを利用する場合、個人情報、認証情報、業務・機密情報を投稿しないでください。

@@ -2,28 +2,29 @@
 title: Site Guide
 description: 知りたいことから各ページへ案内します。
 displayed_sidebar: guideSidebar
+slug: /site-guide
 ---
 
 # サイト案内
 
 > 作成日: 2026-11-29
-> 更新日: 2026-11-29
+> 更新日: 2026-11-30
 > 作成者: Codex
 
 知りたいことに合わせて、各ページをご覧ください。
 
 | 知りたいこと | 案内先 |
 | --- | --- |
-| Atelier Yuuの全体像を手短に知りたい | [Overview](./overview) |
-| プロフィールや活動背景を知りたい | [About](./about) |
-| 大切にしている考え方を知りたい | [Philosophy](./philosophy) |
-| 個人の開発・運用の進め方を知りたい | [Methodology](./methodology) |
-| 技術検証の内容と限界を知りたい | [Research](./research) |
-| 最近の活動を読みたい | [Activity Log](./activity-log) |
-| サイトの運営目的や公開範囲を知りたい | [Website Management](./site-policy) |
-| 個人情報や外部サービスの取り扱いを知りたい | [Privacy Policy](./privacy-policy)・[Cookie Policy](./cookie-policy) |
-| コンテンツの利用条件を知りたい | [Terms of Use](./terms-of-use)・[Copyright & License](./copyright-license) |
-| サイトについて連絡したい | [Contact](./contact) |
+| Atelier Yuuの全体像を手短に知りたい | [Overview](/docs/overview) |
+| プロフィールや活動背景を知りたい | [About](/docs/about) |
+| 大切にしている考え方を知りたい | [Philosophy](/docs/philosophy) |
+| 個人の開発・運用の進め方を知りたい | [Methodology](/docs/methodology) |
+| 技術検証の内容と限界を知りたい | [Research](/docs/research) |
+| 最近の活動を読みたい | [Activity Log](/docs/activity-log) |
+| サイトの運営目的や公開範囲を知りたい | [Website Management](/docs/site-policy) |
+| 個人情報や外部サービスの取り扱いを知りたい | [Privacy Policy](/docs/privacy-policy)・[Cookie Policy](/docs/cookie-policy) |
+| コンテンツの利用条件を知りたい | [Terms of Use](/docs/terms-of-use)・[Copyright & License](/docs/copyright-license) |
+| サイトについて連絡したい | [Contact](/docs/contact) |
 
 ## ページの構成
 

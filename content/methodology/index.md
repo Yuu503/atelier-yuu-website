@@ -2,12 +2,13 @@
 title: Methodology
 description: 個人の開発・運用を記録し、振り返るための進め方。
 displayed_sidebar: methodologySidebar
+slug: /methodology
 ---
 
 # 方法論
 
 > 作成日: 2026-11-28
-> 更新日: 2026-11-29
+> 更新日: 2026-11-30
 > 作成者: Codex
 
 ## 小さく記録して、次に活かす
@@ -26,4 +27,10 @@ displayed_sidebar: methodologySidebar
 
 個人の実践・検証・改善には `yuu-hub` を使い、そこで得た知見のうち公開できるものを Atelier Yuu に反映します。
 
-タスク管理の方法や記録の分け方は[タスク管理の方法](./task-management)にまとめています。実際の技術検証とその限界は[定期実行と活動記録の技術検証](./task-management-validation)を参照してください。
+タスク管理の方法や記録の分け方は[タスク管理の方法](./task-management)にまとめています。実際の技術検証とその限界は[定期実行と活動記録の技術検証](/docs/task-management-validation)を参照してください。
+
+import DocCardList from '@theme/DocCardList';
+
+## 関連ページ
+
+<DocCardList />
