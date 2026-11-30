@@ -9,7 +9,7 @@
 ## Policies（方針・規約）
 
 - [policies/README.md](policies/README.md): 方針・規約・判断基準の保存先。
-- [Activity Log の記録・更新規約](policies/activity-log-guidelines.md): 記録対象、公開判断、文章品質、データ形式と更新ルール。
+- [Activity Log の記録・更新規約](policies/activity-log-guidelines.md): 所属・リポジトリ公開範囲に応じた記録可否、除外条件、文章品質、データ形式と更新ルール。
 
 ## Design（設計・実装仕様）
 
@@ -20,4 +20,4 @@
 ## Procedures（実行手順）
 
 - [procedures/README.md](procedures/README.md): 人間・AI向けの再現可能な実行手順と入口。
-- [Activity Log 更新依頼 Issue の登録手順](procedures/activity-log-issue-registration.md): 調査・選別・生成・公開前確認・Issue登録と再取得確認。将来の定期タスクもこのファイルを参照します。
+- [Activity Log 更新依頼 Issue の登録手順](procedures/activity-log-issue-registration.md): 情報源・公開範囲の判定、調査・選別・生成・品質確認、Issue登録と再取得確認。将来の定期タスクもこのファイルを参照します。
