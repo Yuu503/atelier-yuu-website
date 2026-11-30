@@ -1,7 +1,7 @@
 ---
 title: Philosophy
 description: Atelier Yuu で大切にする考え方。
-displayed_sidebar: philosophySidebar
+displayed_sidebar: null
 slug: /philosophy
 ---
 

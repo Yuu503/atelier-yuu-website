@@ -1,7 +1,7 @@
 ---
 title: Website
 description: Atelier Yuu のサイト案内、運営方針、ブランドデザイン。
-displayed_sidebar: policiesSidebar
+displayed_sidebar: websiteSidebar
 ---
 
 # ウェブサイト

@@ -1,7 +1,7 @@
 ---
 title: Contact
 description: Atelier Yuuへの連絡方法。
-displayed_sidebar: policiesSidebar
+displayed_sidebar: null
 ---
 
 # お問い合わせ

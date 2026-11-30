@@ -1,7 +1,7 @@
 ---
 title: Site Guide
 description: 知りたいことから各ページへ案内します。
-displayed_sidebar: guideSidebar
+displayed_sidebar: websiteSidebar
 slug: /site-guide
 ---
 

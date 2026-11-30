@@ -1,7 +1,7 @@
 ---
 title: Overview
 description: Atelier Yuuについて、最初に知ってほしいこと。
-displayed_sidebar: guideSidebar
+displayed_sidebar: null
 slug: /overview
 ---
 

@@ -24,7 +24,6 @@ for (const route of publicRoutes) {
 }
 
 const categoryPages = [
-  ['docs/about/index.html', '/docs/about', ['/docs/overview', '/docs/philosophy', '/docs/environment']],
   ['docs/methodology/index.html', '/docs/methodology', ['/docs/task-management']],
   ['docs/research/index.html', '/docs/research', ['/docs/task-management-validation']],
   ['docs/website/index.html', '/docs/website', ['/docs/site-guide', '/docs/site-policy', '/docs/brand-colors']],
@@ -45,6 +44,31 @@ for (const [file, categoryRoute, childRoutes] of categoryPages) {
   for (const internalRoute of ['activity-log-issue-registration', 'activity-log-issue-validator', 'activity-log-task-handler']) {
     assert.equal(cards.includes(internalRoute), false, `${file} exposes an internal Activity Log manual`);
   }
+}
+
+const sidebarCases = [
+  ['docs/about/index.html', ['/docs/about'], ['/docs/overview', '/docs/philosophy', '/docs/environment']],
+  ['docs/website/index.html', ['/docs/website', '/docs/site-guide', '/docs/site-policy', '/docs/brand-colors'], ['/docs/contact']],
+  ['docs/legal/index.html', ['/docs/legal', '/docs/privacy-policy', '/docs/cookie-policy', '/docs/terms-of-use', '/docs/copyright-license'], ['/docs/site-guide', '/docs/contact']],
+];
+
+for (const [file, includedRoutes, excludedRoutes] of sidebarCases) {
+  const html = await readFile(path.join(build, file), 'utf8');
+  const sidebarStart = html.indexOf('<aside class="theme-doc-sidebar-container');
+  const sidebarEnd = html.indexOf('</aside>', sidebarStart);
+  assert.ok(sidebarStart >= 0 && sidebarEnd > sidebarStart, `${file} does not render its expected sidebar`);
+  const sidebar = html.slice(sidebarStart, sidebarEnd);
+  for (const route of includedRoutes) {
+    assert.ok(sidebar.includes(route), `${file} sidebar does not link ${route}`);
+  }
+  for (const route of excludedRoutes) {
+    assert.equal(sidebar.includes(route), false, `${file} sidebar should not link outside its content group: ${route}`);
+  }
+}
+
+for (const file of ['docs/overview/index.html', 'docs/philosophy/index.html', 'docs/environment/index.html', 'docs/contact/index.html']) {
+  const html = await readFile(path.join(build, file), 'utf8');
+  assert.equal(html.includes('<aside class="theme-doc-sidebar-container'), false, `${file} should not inherit a category sidebar`);
 }
 
 for (const route of [
