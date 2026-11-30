@@ -162,14 +162,14 @@ function isActivityRequest(issue) {
   return body !== null && /^#{2,3} 対象日（JST）$/m.test(body) && /^#{2,3} 依頼種別$/m.test(body);
 }
 
-function getActivityRequestDate(issue) {
+function hasActivityRequestDate(issue, targetDate) {
   if (typeof issue?.title === 'string' && issue.title.startsWith(titlePrefix)) {
     const titleDate = issue.title.slice(titlePrefix.length);
-    if (validDate(titleDate)) return titleDate;
+    if (validDate(titleDate) && titleDate === targetDate) return true;
   }
   const body = normalizeBody(issue?.body);
   const bodyDate = body?.match(/^#{2,3} 対象日（JST）\n([^\n]*)$/m)?.[1];
-  return bodyDate === undefined ? null : normalizeBodyDate(bodyDate);
+  return bodyDate !== undefined && normalizeBodyDate(bodyDate) === targetDate;
 }
 
 export function validateActivityLogIssueState(task, state) {
@@ -182,7 +182,7 @@ export function validateActivityLogIssueState(task, state) {
 
   const duplicates = state.issues.filter((issue) => issue?.number !== state.currentIssueNumber
     && isActivityRequest(issue)
-    && getActivityRequestDate(issue) === task.targetDate);
+    && hasActivityRequestDate(issue, task.targetDate));
   if (duplicates.length) {
     return {...result('rejected', 'state', 'DUPLICATE_ISSUE', '同じ対象日の Activity Log 更新依頼が既に存在します'), duplicates: duplicates.map(({number, state: issueState}) => ({number, state: issueState}))};
   }

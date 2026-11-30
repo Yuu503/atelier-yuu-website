@@ -177,7 +177,7 @@ test('標準形式と旧形式をまたぐ同日本文は重複として扱う',
   for (const bodyDate of ['2026-11-28', '2026-11-28（JST）']) {
     const result = validateActivityLogIssueState({targetDate: '2026-11-28', taskKind: '新規追加'}, {
       issuesComplete: true,
-      issues: [{number: 23, title: '別の依頼タイトル', body: `### 対象日（JST）\n${bodyDate}\n\n### 依頼種別\n既存日の訂正`, state: 'closed'}],
+      issues: [{number: 23, title: 'Activity Log 更新依頼 - 2026-11-27', body: `### 対象日（JST）\n${bodyDate}\n\n### 依頼種別\n既存日の訂正`, state: 'closed'}],
       currentIssueNumber: 18,
       monthRecord: {available: true, exists: false},
     });
