@@ -11,7 +11,8 @@ const publicRoutes = [
   'docs/overview/index.html', 'docs/site-guide/index.html', 'docs/about/index.html',
   'docs/brand-colors/index.html', 'docs/philosophy/index.html', 'docs/methodology/index.html',
   'docs/task-management/index.html', 'docs/methodology/case-studies/index.html',
-  'docs/methodology/case-studies/activity-log-automation/index.html', 'docs/research/index.html',
+  'docs/methodology/case-studies/activity-log-automation/index.html',
+  'docs/methodology/case-studies/activity-log-automation-details/index.html', 'docs/research/index.html',
   'docs/task-management-validation/index.html', 'docs/environment/index.html',
   'docs/activity-log/index.html', 'docs/activity-log/2026/2026-10/index.html',
   'docs/activity-log/2026/2026-11/index.html', 'docs/contact/index.html',
@@ -49,6 +50,7 @@ for (const [file, categoryRoute, childRoutes] of categoryPages) {
 }
 
 const sidebarCases = [
+  ['docs/methodology/case-studies/activity-log-automation/index.html', ['/docs/methodology/case-studies/activity-log-automation', '/docs/methodology/case-studies/activity-log-automation-details'], []],
   ['docs/about/index.html', ['/docs/about'], ['/docs/overview', '/docs/philosophy', '/docs/environment']],
   ['docs/website/index.html', ['/docs/website', '/docs/site-guide', '/docs/site-policy', '/docs/brand-colors'], ['/docs/contact']],
   ['docs/legal/index.html', ['/docs/legal', '/docs/privacy-policy', '/docs/cookie-policy', '/docs/terms-of-use', '/docs/copyright-license'], ['/docs/site-guide', '/docs/contact']],
@@ -81,6 +83,12 @@ for (const route of [
   assert.equal(await exists(path.join(build, route)), false, `内部運用文書が公開ページとして生成されています: /${route}`);
 }
 
+const introduction = await readFile(path.join(build, 'docs/methodology/case-studies/activity-log-automation/index.html'), 'utf8');
+assert.ok(introduction.includes('/docs/methodology/case-studies/activity-log-automation-details'), '一般向けページから詳細ページへリンクされていません');
+assert.doesNotMatch(introduction, /docs\/(?:procedures|design)\/|Validator|Task Handler|workflow_dispatch|GitHub Actions/u, '一般向けページに実装用語や詳細文書リンクが含まれています');
+const details = await readFile(path.join(build, 'docs/methodology/case-studies/activity-log-automation-details/index.html'), 'utf8');
+assert.ok(details.includes('仕組みの全体像'), '詳細ページの処理説明が生成されていません');
+assert.ok(details.includes('docs/procedures/activity-log-issue-registration.md'), '詳細ページの運用文書リンクが生成されていません');
 const guidelineRedirect = await readFile(path.join(build, 'docs/activity-log-guidelines/index.html'), 'utf8');
 assert.ok(guidelineRedirect.includes('/docs/activity-log'), '規約の旧URLがActivity Logへ転送されていません');
 assert.doesNotMatch(guidelineRedirect, /Activity Log の記録・更新規約/u, '運用文書本文が旧URLに生成されています');
