@@ -27,7 +27,14 @@ const sidebars: SidebarsConfig = {
           type: 'category',
           label: '実践事例',
           link: {type: 'doc', id: 'methodology/case-studies/index'},
-          items: [{type: 'doc', id: 'methodology/case-studies/activity-log-automation'}],
+          items: [
+            {
+              type: 'category',
+              label: 'Activity Log の自動運用',
+              link: {type: 'doc', id: 'methodology/case-studies/activity-log-automation'},
+              items: [{type: 'doc', id: 'methodology/case-studies/activity-log-automation-details'}],
+            },
+          ],
         },
       ],
     },
