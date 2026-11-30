@@ -21,7 +21,15 @@ const sidebars: SidebarsConfig = {
       type: 'category',
       label: '方法論',
       link: {type: 'doc', id: 'methodology/index'},
-      items: [{type: 'doc', id: 'methodology/task-management'}],
+      items: [
+        {type: 'doc', id: 'methodology/task-management'},
+        {
+          type: 'category',
+          label: '実践事例',
+          link: {type: 'doc', id: 'methodology/case-studies/index'},
+          items: [{type: 'doc', id: 'methodology/case-studies/activity-log-automation'}],
+        },
+      ],
     },
   ],
   researchSidebar: [
