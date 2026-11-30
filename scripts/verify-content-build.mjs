@@ -35,7 +35,7 @@ assert.match(guidelineRedirect, /\/docs\/activity-log(?:["'\/])/u, '規約の旧
 assert.doesNotMatch(guidelineRedirect, /Activity Log の記録・更新規約/u, '運用文書本文が旧URLに生成されています');
 
 const november = await readFile(path.join(build, 'docs/activity-log/2026/2026-11/index.html'), 'utf8');
-assert.match(november, /id="2026-11-29"/u, '代表日付アンカーが維持されていません');
+assert.match(november, /\bid\s*=\s*(?:"2026-11-29"|'2026-11-29'|2026-11-29)(?:\s|>)/u, '代表日付アンカーが維持されていません');
 
 const home = await readFile(path.join(build, 'index.html'), 'utf8');
 assert.match(home, /\/docs\/activity-log\/2026\/2026-11#2026-11-29/u, 'Recent Activityの月・日リンクが生成されていません');
