@@ -2,17 +2,18 @@
 title: Overview
 description: Atelier Yuuについて、最初に知ってほしいこと。
 displayed_sidebar: guideSidebar
+slug: /overview
 ---
 
 # Atelier Yuuの概要
 
 > 作成日: 2026-11-29
-> 更新日: 2026-11-29
+> 更新日: 2026-11-30
 > 作成者: Codex
 
 ## 簡易プロフィール
 
-Yuu503 は、個人サイト Atelier Yuu を運営しています。ここでは、個人として考えていること、試している方法、公開できる活動を紹介します。詳細なプロフィールは[About](./about)、技術・活動環境は[Environment](./environment)、開発・運用の方法は[Methodology](./methodology)をご覧ください。
+Yuu503 は、個人サイト Atelier Yuu を運営しています。ここでは、個人として考えていること、試している方法、公開できる活動を紹介します。詳細なプロフィールは[About](/docs/about)、技術・活動環境は[Environment](/docs/environment)、開発・運用の方法は[Methodology](/docs/methodology)をご覧ください。
 
 ## サイト全体における意思の階層
 
@@ -29,4 +30,4 @@ Yuu503 は、個人サイト Atelier Yuu を運営しています。ここでは
 
 ## コンテンツ案内
 
-考え方は[Philosophy](./philosophy)、技術調査や検証は[Research](./research)、公開できる活動記録は[Activity Log](./activity-log)にまとめています。サイト内の各ページの役割は[Site Guide](./site-guide)、公開範囲や運営方針は[Website Management](./site-policy)をご覧ください。
+考え方は[Philosophy](/docs/philosophy)、技術調査や検証は[Research](/docs/research)、公開できる活動記録は[Activity Log](/docs/activity-log)にまとめています。サイト内の各ページの役割は[Site Guide](/docs/site-guide)、公開範囲や運営方針は[Website Management](/docs/site-policy)をご覧ください。

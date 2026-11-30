@@ -31,17 +31,16 @@
 
 | 内容 | 保存先 |
 | --- | --- |
-| サイト紹介・案内 | `content/overview.md`、`content/site-guide.md` |
-| ブランドカラーとテーマ配色 | `content/brand-colors.md`（Webデザインの公開ガイド） |
-| プロフィール・考え方 | `content/about.md`、`content/philosophy.md` |
-| 方法論・タスク管理 | `content/methodology.md`、`content/task-management.md` |
-| 調査・技術検証 | `content/research.md`、`content/task-management-validation.md` |
-| 公開サイトの技術・活動環境 | `content/environment.md` |
-| Activity Logの説明と月別正本 | `content/activity-log.md`、`content/activity-log/YYYY/YYYY-MM.md` |
+| プロフィール・概要・考え方・公開環境 | `content/about/index.md`、`content/about/overview.md`、`content/about/philosophy.md`、`content/about/environment.md` |
+| 方法論・タスク管理 | `content/methodology/index.md`、`content/methodology/task-management.md` |
+| 調査・技術検証 | `content/research/index.md`、`content/research/task-management-validation.md` |
+| Activity Logの説明と月別正本 | `content/activity-log/index.md`、`content/activity-log/YYYY/YYYY-MM.md` |
+| サイト案内・運営・ブランドデザイン | `content/website/index.md`、`content/website/site-guide.md`、`content/website/site-policy.md`、`content/website/brand-colors.md` |
+| 法的情報・利用条件 | `content/legal/index.md`、`content/legal/privacy-policy.md`、`content/legal/cookie-policy.md`、`content/legal/terms-of-use.md`、`content/legal/copyright-license.md` |
 | Activity Logの記録規約 | `docs/policies/activity-log-guidelines.md` |
 | Activity LogのIssue登録手順 | `docs/procedures/activity-log-issue-registration.md` |
 | Activity LogのValidator・Handler仕様 | `docs/design/activity-log-issue-validator.md`、`docs/design/activity-log-task-handler.md` |
-| プライバシー・Cookie・利用条件・権利・運営・連絡先 | `content/privacy-policy.md`、`content/cookie-policy.md`、`content/terms-of-use.md`、`content/copyright-license.md`、`content/site-policy.md`、`content/contact.md` |
+| 連絡先 | `content/contact.md` |
 | Activity Log更新依頼のIssue Form | `.github/ISSUE_TEMPLATE/activity-log.yml` |
 | AI向け文書索引 | `AI-INDEX.md` |
 | Activity Log の GitHub Actions 自動実行 | `.github/workflows/activity-log-automation.yml`、`scripts/activity-log-task-automation.mjs` |
@@ -49,6 +48,14 @@
 | 月別記録の検証・Recent Activity等の生成 | `scripts/` と `src/generated/` |
 
 新しい文書は既存の内容に近い場所へ追加し、索引に新しい種類の保存先が生じた場合はこの表を更新します。活動の正本を別ファイルへ手入力で複製しません。
+
+### 公開コンテンツのカテゴリ配置
+
+- `content/` は公開ページをカテゴリ別に配置します。カテゴリの入口には原則として `index.md` を使い、既存文書を活用できる場合はその本文を入口へ移します。
+- `content/` 直下には `contact.md` のように、どのカテゴリにも属さない独立ページだけを置きます。
+- カテゴリ入口には、標準の `DocCardList` などを使ってカテゴリ内のページ一覧を表示します。サイドバーが個別の順序・グループを持つ場合は、現在のナビゲーションの意味を保つ範囲で手動定義を維持できます。
+- 公開ページの front matter の `slug` は、物理パスや文書IDを変えても既存公開URLを保つために使います。ファイル移動時は公開URL、文書ID、カテゴリ一覧、サイドバー、相対リンク、画像、編集リンク、ナビ・フッター・トップ、生成処理、リダイレクトとテストを検索して確認します。
+- 公開コンテンツに管理用READMEを置きません。開発・運用向けのREADMEと索引はDocusaurusの対象外である `docs/` に置きます。
 
 ### docs/ 文書分類と参照
 

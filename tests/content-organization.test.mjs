@@ -1,55 +1,117 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {access, readFile} from 'node:fs/promises';
+import {access, readFile, readdir} from 'node:fs/promises';
 
-const exists = async (path) => access(new URL(path, import.meta.url)).then(() => true, () => false);
+const root = new URL('../', import.meta.url);
+const exists = async (path) => access(new URL(path, root)).then(() => true, () => false);
+const read = async (path) => (await readFile(new URL(path, root), 'utf8')).replaceAll('\r\n', '\n');
 
 test('Docusaurus publishes content/ under the existing /docs route', async () => {
-  const config = await readFile(new URL('../docusaurus.config.ts', import.meta.url), 'utf8');
+  const config = await read('docusaurus.config.ts');
   assert.match(config, /docs:\s*\{\s*path:\s*['"]content['"]\s*,\s*routeBasePath:\s*['"]docs['"]/);
 });
 
-test('public pages and monthly Activity Log records live under content/', async () => {
-  for (const file of [
-    'about.md', 'activity-log.md', 'brand-colors.md', 'contact.md', 'cookie-policy.md',
-    'copyright-license.md', 'environment.md', 'methodology.md', 'overview.md',
-    'philosophy.md', 'privacy-policy.md', 'research.md', 'site-guide.md', 'site-policy.md',
-    'task-management-validation.md', 'task-management.md', 'terms-of-use.md',
+test('public pages follow the approved category structure and contact remains independent', async () => {
+  const expected = [
+    'contact.md',
+    'about/index.md', 'about/overview.md', 'about/philosophy.md', 'about/environment.md',
+    'methodology/index.md', 'methodology/task-management.md',
+    'research/index.md', 'research/task-management-validation.md',
+    'activity-log/index.md', 'activity-log/2026/_category_.json',
     'activity-log/2026/2026-10.md', 'activity-log/2026/2026-11.md',
-  ]) {
-    assert.equal(await exists(`../content/${file}`), true, `content/${file} should exist`);
-    assert.equal(await exists(`../docs/${file}`), false, `docs/${file} must not remain`);
+    'website/index.md', 'website/site-guide.md', 'website/site-policy.md', 'website/brand-colors.md',
+    'legal/index.md', 'legal/privacy-policy.md', 'legal/cookie-policy.md',
+    'legal/terms-of-use.md', 'legal/copyright-license.md',
+  ];
+  for (const file of expected) {
+    assert.equal(await exists(`content/${file}`), true, `content/${file} should exist`);
   }
-});
 
-test('operational Activity Log manuals remain in docs/ and out of content/', async () => {
+  const topLevelFiles = (await readdir(new URL('content/', root), {withFileTypes: true}))
+    .filter((entry) => entry.isFile())
+    .map((entry) => entry.name);
+  assert.deepEqual(topLevelFiles, ['contact.md'], 'only the independent contact page belongs at content/ root');
+
   for (const file of [
-    'policies/activity-log-guidelines.md', 'procedures/activity-log-issue-registration.md',
-    'design/activity-log-issue-validator.md', 'design/activity-log-task-handler.md',
+    'about.md', 'overview.md', 'philosophy.md', 'environment.md', 'methodology.md',
+    'task-management.md', 'task-management-validation.md', 'research.md', 'activity-log.md',
+    'site-guide.md', 'site-policy.md', 'brand-colors.md', 'privacy-policy.md',
+    'cookie-policy.md', 'copyright-license.md', 'terms-of-use.md',
   ]) {
-    assert.equal(await exists(`../docs/${file}`), true, `docs/${file} should remain`);
-    assert.equal(await exists(`../content/${file}`), false, `content/${file} must not be published`);
+    assert.equal(await exists(`content/${file}`), false, `content/${file} should not remain at the root`);
   }
 });
 
-test('docs/ has an index and only the used classification folders', async () => {
+test('moved documents preserve their existing public slugs', async () => {
+  const slugs = {
+    'about/index.md': '/about',
+    'about/overview.md': '/overview',
+    'about/philosophy.md': '/philosophy',
+    'about/environment.md': '/environment',
+    'methodology/index.md': '/methodology',
+    'methodology/task-management.md': '/task-management',
+    'research/index.md': '/research',
+    'research/task-management-validation.md': '/task-management-validation',
+    'activity-log/index.md': '/activity-log',
+    'website/site-guide.md': '/site-guide',
+    'website/site-policy.md': '/site-policy',
+    'website/brand-colors.md': '/brand-colors',
+    'legal/privacy-policy.md': '/privacy-policy',
+    'legal/cookie-policy.md': '/cookie-policy',
+    'legal/copyright-license.md': '/copyright-license',
+    'legal/terms-of-use.md': '/terms-of-use',
+  };
+
+  for (const [file, slug] of Object.entries(slugs)) {
+    const source = await read(`content/${file}`);
+    assert.match(source, new RegExp(`^---\\n[\\s\\S]*?^slug: ${slug.replaceAll('/', '\\/')}\\n`, 'mu'), `${file} must keep ${slug}`);
+  }
+});
+
+test('category pages use Docusaurus document cards and sidebars include their directories', async () => {
   for (const file of [
-    'README.md', 'INDEX.md',
-    'policies/README.md', 'design/README.md', 'procedures/README.md',
+    'about/index.md', 'methodology/index.md', 'research/index.md', 'website/index.md', 'legal/index.md',
   ]) {
-    assert.equal(await exists(`../docs/${file}`), true, `docs/${file} should exist`);
+    const source = await read(`content/${file}`);
+    assert.match(source, /import DocCardList from '@theme\/DocCardList';/u, `${file} should render its category children`);
+    assert.match(source, /<DocCardList\s*\/>/u, `${file} should render the standard page list`);
   }
-  for (const folder of ['policies', 'design', 'procedures']) {
-    assert.equal(await exists(`../docs/${folder}/INDEX.md`), false, `docs/${folder}/INDEX.md is unnecessary`);
+  const activityIndex = await read('content/activity-log/index.md');
+  assert.match(activityIndex, /<ActivityLogMonths\s*\/>/u, 'Activity Log retains its month listing');
+
+  const sidebars = await read('sidebars.ts');
+  for (const [category, docId] of Object.entries({
+    about: 'about/index',
+    methodology: 'methodology/index',
+    research: 'research/index',
+    website: 'website/index',
+    legal: 'legal/index',
+  })) {
+    assert.match(sidebars, new RegExp(`link: \\{type: 'doc', id: '${docId}'\\}`, 'u'), `${category} index should link its manual sidebar category`);
   }
-  assert.equal(await exists('../docs/reports'), false, 'unused docs/reports should not be created');
+  assert.match(sidebars, /type: 'autogenerated', dirName: 'activity-log'/u, 'Activity Log year and month items should remain generated');
+  for (const docId of [
+    'about/overview', 'about/philosophy', 'about/environment',
+    'methodology/task-management', 'research/task-management-validation',
+    'website/site-guide', 'website/site-policy', 'website/brand-colors',
+    'legal/privacy-policy', 'legal/cookie-policy', 'legal/terms-of-use', 'legal/copyright-license',
+  ]) {
+    assert.match(sidebars, new RegExp(`id: '${docId}'`, 'u'), `${docId} should appear in its sidebar`);
+  }
 });
 
-test('Activity Log automation separates the content file path from its public URL', async () => {
+test('Activity Log publication sources remain at their fixed paths and month anchors remain intact', async () => {
+  const [october, november] = await Promise.all([
+    read('content/activity-log/2026/2026-10.md'),
+    read('content/activity-log/2026/2026-11.md'),
+  ]);
+  assert.ok(october.includes('## 10月31日 {/* #2026-10-31 */}'));
+  assert.ok(november.includes('## 11月29日 {/* #2026-11-29 */}'));
+
   const [handler, automation, data] = await Promise.all([
-    readFile(new URL('../scripts/activity-log-task-handler.mjs', import.meta.url), 'utf8'),
-    readFile(new URL('../scripts/activity-log-task-automation.mjs', import.meta.url), 'utf8'),
-    readFile(new URL('../scripts/activity-log-data.mjs', import.meta.url), 'utf8'),
+    read('scripts/activity-log-task-handler.mjs'),
+    read('scripts/activity-log-task-automation.mjs'),
+    read('scripts/activity-log-data.mjs'),
   ]);
   assert.match(handler, /path\.resolve\(root, 'content', 'activity-log'/);
   assert.match(automation, /return `content\/activity-log\/\$\{year\}/);
@@ -58,4 +120,32 @@ test('Activity Log automation separates the content file path from its public UR
   assert.doesNotMatch(automation, /atelier-yuu\.dev\/content\//);
   assert.match(data, /path\.resolve\('content\/activity-log'\)/);
   assert.match(data, /href: `\/docs\/activity-log\//);
+
+  const {loadActivityLog} = await import('../scripts/activity-log-data.mjs');
+  const activityLog = await loadActivityLog();
+  assert.deepEqual(activityLog.errors, [], 'the Activity Log category index must not be mistaken for a year directory');
+  assert.equal(activityLog.monthFiles.length, 2, 'month discovery must continue to include only the monthly source files');
+});
+
+test('operational Activity Log manuals remain private to docs/', async () => {
+  for (const file of [
+    'policies/activity-log-guidelines.md', 'procedures/activity-log-issue-registration.md',
+    'design/activity-log-issue-validator.md', 'design/activity-log-task-handler.md',
+  ]) {
+    assert.equal(await exists(`docs/${file}`), true, `docs/${file} should remain`);
+    assert.equal(await exists(`content/${file}`), false, `content/${file} must not be published`);
+  }
+});
+
+test('docs/ keeps its established indexes and only the used classification folders', async () => {
+  for (const file of [
+    'README.md', 'INDEX.md',
+    'policies/README.md', 'design/README.md', 'procedures/README.md',
+  ]) {
+    assert.equal(await exists(`docs/${file}`), true, `docs/${file} should exist`);
+  }
+  for (const folder of ['policies', 'design', 'procedures']) {
+    assert.equal(await exists(`docs/${folder}/INDEX.md`), false, `docs/${folder}/INDEX.md is unnecessary`);
+  }
+  assert.equal(await exists('docs/reports'), false, 'unused docs/reports should not be created');
 });

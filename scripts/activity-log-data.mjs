@@ -127,6 +127,7 @@ export async function loadActivityLog() {
   }
 
   for (const yearDirectory of yearDirectories) {
+    if (yearDirectory.isFile() && yearDirectory.name === 'index.md') continue;
     if (!yearDirectory.isDirectory() || !/^\d{4}$/.test(yearDirectory.name)) {
       errors.push(`${yearDirectory.name}: 4桁の年フォルダーにしてください`);
       continue;

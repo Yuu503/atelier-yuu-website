@@ -1,13 +1,14 @@
 ---
 title: Terms of Use
 description: Atelier Yuuに掲載する情報の利用と閲覧に関する案内。
-displayed_sidebar: policiesSidebar
+displayed_sidebar: legalSidebar
+slug: /terms-of-use
 ---
 
 # 利用規約
 
 > 作成日: 2026-11-29
-> 更新日: 2026-11-29
+> 更新日: 2026-11-30
 > 作成者: Codex
 
 ## 掲載情報について
@@ -22,7 +23,7 @@ displayed_sidebar: policiesSidebar
 
 ## コンテンツの利用
 
-文章・画像などの利用条件は[Copyright & License](./copyright-license)をご覧ください。サイトのソースコードに適用されるMIT Licenseは、別途表示のない文章・画像などへ自動的に適用されるものではありません。
+文章・画像などの利用条件は[Copyright & License](/docs/copyright-license)をご覧ください。サイトのソースコードに適用されるMIT Licenseは、別途表示のない文章・画像などへ自動的に適用されるものではありません。
 
 ## 内容の変更
 

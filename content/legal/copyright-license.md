@@ -1,13 +1,14 @@
 ---
 title: Copyright & License
 description: ソースコードとサイト上の文章・画像の利用条件。
-displayed_sidebar: policiesSidebar
+displayed_sidebar: legalSidebar
+slug: /copyright-license
 ---
 
 # 著作権とライセンス
 
 > 作成日: 2026-11-29
-> 更新日: 2026-11-29
+> 更新日: 2026-11-30
 > 作成者: Codex
 
 ## ソースコード
@@ -22,4 +23,4 @@ displayed_sidebar: policiesSidebar
 
 ## 権利に関する連絡
 
-権利に関する連絡方法は[Contact](./contact)をご覧ください。公開Issueへ個人情報や非公開情報を投稿しないでください。
+権利に関する連絡方法は[Contact](/docs/contact)をご覧ください。公開Issueへ個人情報や非公開情報を投稿しないでください。

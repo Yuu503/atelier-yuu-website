@@ -8,10 +8,10 @@ displayed_sidebar: policiesSidebar
 # サイト運営について
 
 > 作成日: 2026-11-28
-> 更新日: 2026-11-29
+> 更新日: 2026-11-30
 > 作成者: Codex
 
-このページは、サイトの目的や公開範囲を定める運営方針です。個人情報やブラウザー上の保存情報は[Privacy Policy](./privacy-policy)と[Cookie Policy](./cookie-policy)、コンテンツの利用条件は[Terms of Use](./terms-of-use)と[Copyright & License](./copyright-license)をご覧ください。
+このページは、サイトの目的や公開範囲を定める運営方針です。個人情報やブラウザー上の保存情報は[Privacy Policy](/docs/privacy-policy)と[Cookie Policy](/docs/cookie-policy)、コンテンツの利用条件は[Terms of Use](/docs/terms-of-use)と[Copyright & License](/docs/copyright-license)をご覧ください。
 
 ## 目的
 

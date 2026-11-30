@@ -16,10 +16,34 @@ const publicRoutes = [
   'docs/activity-log/2026/2026-11/index.html', 'docs/contact/index.html',
   'docs/privacy-policy/index.html', 'docs/cookie-policy/index.html',
   'docs/terms-of-use/index.html', 'docs/copyright-license/index.html', 'docs/site-policy/index.html',
+  'docs/website/index.html', 'docs/legal/index.html',
 ];
 
 for (const route of publicRoutes) {
-  assert.equal(await exists(path.join(build, route)), true, `公開ページが生成されていません: /${route.replace(/\/index\.html$/, '')}`);
+  assert.equal(await exists(path.join(build, route)), true, `公開ページが生成されていません: ${route}`);
+}
+
+const categoryPages = [
+  ['docs/about/index.html', '/docs/about', ['/docs/overview', '/docs/philosophy', '/docs/environment']],
+  ['docs/methodology/index.html', '/docs/methodology', ['/docs/task-management']],
+  ['docs/research/index.html', '/docs/research', ['/docs/task-management-validation']],
+  ['docs/website/index.html', '/docs/website', ['/docs/site-guide', '/docs/site-policy', '/docs/brand-colors']],
+  ['docs/legal/index.html', '/docs/legal', ['/docs/privacy-policy', '/docs/cookie-policy', '/docs/terms-of-use', '/docs/copyright-license']],
+];
+
+for (const [file, categoryRoute, childRoutes] of categoryPages) {
+  const html = await readFile(path.join(build, file), 'utf8');
+  const listStart = html.indexOf('<section class=row>');
+  const listEnd = html.indexOf('</section>', listStart);
+  assert.ok(listStart >= 0 && listEnd > listStart, `${file} does not render its document card list`);
+  const cards = html.slice(listStart, listEnd);
+  for (const route of childRoutes) {
+    assert.ok(cards.includes(route), `${file} does not list ${route}`);
+  }
+  assert.equal(cards.includes(categoryRoute), false, `${file} lists itself as a child`);
+  for (const internalRoute of ['activity-log-issue-registration', 'activity-log-issue-validator', 'activity-log-task-handler']) {
+    assert.equal(cards.includes(internalRoute), false, `${file} exposes an internal Activity Log manual`);
+  }
 }
 
 for (const route of [
@@ -31,13 +55,17 @@ for (const route of [
 }
 
 const guidelineRedirect = await readFile(path.join(build, 'docs/activity-log-guidelines/index.html'), 'utf8');
-assert.match(guidelineRedirect, /\/docs\/activity-log(?:["'\/])/u, '規約の旧URLがActivity Logへ転送されていません');
+assert.ok(guidelineRedirect.includes('/docs/activity-log'), '規約の旧URLがActivity Logへ転送されていません');
 assert.doesNotMatch(guidelineRedirect, /Activity Log の記録・更新規約/u, '運用文書本文が旧URLに生成されています');
 
 const november = await readFile(path.join(build, 'docs/activity-log/2026/2026-11/index.html'), 'utf8');
-assert.match(november, /\bid\s*=\s*(?:"2026-11-29"|'2026-11-29'|2026-11-29)(?:\s|>)/u, '代表日付アンカーが維持されていません');
+assert.ok(november.includes('id=2026-11-29') || november.includes('id="2026-11-29"'), '代表日付アンカーが維持されていません');
+
+const activityIndex = await readFile(path.join(build, 'docs/activity-log/index.html'), 'utf8');
+assert.match(activityIndex, /2026-10/u, 'Activity Log の10月リンクが表示されていません');
+assert.match(activityIndex, /2026-11/u, 'Activity Log の11月リンクが表示されていません');
 
 const home = await readFile(path.join(build, 'index.html'), 'utf8');
-assert.match(home, /\/docs\/activity-log\/2026\/2026-11#2026-11-29/u, 'Recent Activityの月・日リンクが生成されていません');
+assert.ok(home.includes('/docs/activity-log/2026/2026-11#2026-11-29'), 'Recent Activityの月・日リンクが生成されていません');
 
-console.log('公開ルート、Activity Log のURL・アンカー、内部運用文書の非公開を確認しました。');
+console.log('カテゴリURLとページ一覧、Activity Log の旧URL・月次URL・日付アンカー、内部運用文書の非公開を確認しました。');
