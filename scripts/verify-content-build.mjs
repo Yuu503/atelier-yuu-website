@@ -37,10 +37,11 @@ for (const [file, categoryRoute, childRoutes] of categoryPages) {
   const listEnd = html.indexOf('</section>', listStart);
   assert.ok(listStart >= 0 && listEnd > listStart, `${file} does not render its document card list`);
   const cards = html.slice(listStart, listEnd);
+  const normalizedCards = cards.replaceAll(/href="([^"]+)\/"/gu, 'href="$1"');
   for (const route of childRoutes) {
     assert.ok(cards.includes(route), `${file} does not list ${route}`);
   }
-  assert.equal(cards.includes(categoryRoute), false, `${file} lists itself as a child`);
+  assert.equal(normalizedCards.includes(`href="${categoryRoute}"`), false, `${file} lists itself as a child`);
   for (const internalRoute of ['activity-log-issue-registration', 'activity-log-issue-validator', 'activity-log-task-handler']) {
     assert.equal(cards.includes(internalRoute), false, `${file} exposes an internal Activity Log manual`);
   }
