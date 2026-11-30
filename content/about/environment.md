@@ -1,7 +1,7 @@
 ---
 title: Environment
 description: Atelier Yuu を公開する技術と活動環境。
-displayed_sidebar: aboutSidebar
+displayed_sidebar: null
 slug: /environment
 ---
 

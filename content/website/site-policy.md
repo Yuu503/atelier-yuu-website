@@ -2,7 +2,7 @@
 title: Website Management
 description: Atelier Yuu の運営目的、公開範囲、更新方針。
 slug: /site-policy
-displayed_sidebar: policiesSidebar
+displayed_sidebar: websiteSidebar
 ---
 
 # サイト運営について

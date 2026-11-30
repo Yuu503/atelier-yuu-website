@@ -142,12 +142,6 @@ const config: Config = {
       items: [
         {to: '/docs/overview', label: 'Overview', position: 'left'},
         {to: '/docs/site-guide', label: 'Site Guide', position: 'left'},
-        {
-          type: 'docSidebar',
-          sidebarId: 'aboutSidebar',
-          position: 'left',
-          label: 'About',
-        },
         {to: '/docs/philosophy', label: 'Philosophy', position: 'left'},
         {to: '/docs/methodology', label: 'Methodology', position: 'left'},
         {to: '/docs/research', label: 'Research', position: 'left'},
@@ -161,6 +155,12 @@ const config: Config = {
           href: 'https://github.com/Yuu503/atelier-yuu-website',
           label: 'GitHub',
           position: 'right',
+        },
+        {
+          type: 'docSidebar',
+          sidebarId: 'aboutSidebar',
+          position: 'right',
+          label: 'About',
         },
       ],
     },

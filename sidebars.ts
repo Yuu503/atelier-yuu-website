@@ -13,24 +13,8 @@ import type {SidebarsConfig} from '@docusaurus/plugin-content-docs';
  Create as many sidebars as you want.
  */
 const sidebars: SidebarsConfig = {
-  guideSidebar: [
-    {type: 'doc', id: 'about/overview', label: 'Overview'},
-    {type: 'doc', id: 'website/site-guide', label: 'Site Guide'},
-  ],
   aboutSidebar: [
-    {
-      type: 'category',
-      label: 'プロフィール',
-      link: {type: 'doc', id: 'about/index'},
-      items: [
-        {type: 'doc', id: 'about/overview'},
-        {type: 'doc', id: 'about/philosophy'},
-        {type: 'doc', id: 'about/environment'},
-      ],
-    },
-  ],
-  philosophySidebar: [
-    {type: 'doc', id: 'about/philosophy', label: '考え方'},
+    {type: 'doc', id: 'about/index', label: 'プロフィール'},
   ],
   methodologySidebar: [
     {
@@ -61,7 +45,7 @@ const sidebars: SidebarsConfig = {
       ],
     },
   ],
-  policiesSidebar: [
+  websiteSidebar: [
     {
       type: 'category',
       label: 'ウェブサイト',
@@ -72,7 +56,6 @@ const sidebars: SidebarsConfig = {
         {type: 'doc', id: 'website/brand-colors'},
       ],
     },
-    {type: 'doc', id: 'contact', label: 'お問い合わせ'},
   ],
   activityLogSidebar: [
     {
