@@ -67,6 +67,24 @@ const config: Config = {
   headTags: [
     {
       tagName: 'link',
+      attributes: {
+        rel: 'icon',
+        type: 'image/svg+xml',
+        href: '/img/brand/favicon-light.svg',
+        media: '(prefers-color-scheme: light)',
+      },
+    },
+    {
+      tagName: 'link',
+      attributes: {
+        rel: 'icon',
+        type: 'image/svg+xml',
+        href: '/img/brand/favicon-dark.svg',
+        media: '(prefers-color-scheme: dark)',
+      },
+    },
+    {
+      tagName: 'link',
       attributes: {rel: 'preconnect', href: 'https://fonts.googleapis.com'},
     },
     {
@@ -138,7 +156,11 @@ const config: Config = {
       respectPrefersColorScheme: true,
     },
     navbar: {
-      title: 'Atelier Yuu',
+      logo: {
+        alt: 'Atelier Yuu',
+        src: 'img/brand/atelier-yuu-combination-light.svg',
+        srcDark: 'img/brand/atelier-yuu-combination-dark.svg',
+      },
       items: [
         {to: '/docs/overview', label: 'Overview', position: 'left'},
         {to: '/docs/site-guide', label: 'Site Guide', position: 'left'},
