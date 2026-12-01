@@ -44,7 +44,11 @@ const sidebars: SidebarsConfig = {
       type: 'category',
       label: '調査・実践',
       link: {type: 'doc', id: 'research/index'},
-      items: [{type: 'doc', id: 'research/task-management-validation'}],
+      items: [
+        {type: 'doc', id: 'research/task-management-validation'},
+        {type: 'doc', id: 'research/recursive-self-development/index'},
+        {type: 'doc', id: 'research/auto-repair/index'},
+      ],
     },
   ],
   legalSidebar: [
