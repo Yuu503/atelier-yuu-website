@@ -34,6 +34,11 @@ const sidebars: SidebarsConfig = {
               link: {type: 'doc', id: 'methodology/case-studies/activity-log-automation'},
               items: [{type: 'doc', id: 'methodology/case-studies/activity-log-automation-details'}],
             },
+            {
+              type: 'doc',
+              id: 'methodology/case-studies/nuget-package-feed-poc',
+              label: '独自 NuGet フィードの技術検証',
+            },
           ],
         },
       ],
