@@ -16,4 +16,7 @@ test('既存PR更新は追従前後に正本差分を検証する', async () => 
   assert.ok(updateFunction.includes("currentPull.state !== 'open' || currentPull.base.ref !== 'main'"));
   assert.ok(updateFunction.includes('attempt < 30'));
   assert.ok(updateFunction.includes('currentPull.base.sha === baseHead && currentPull.head.sha !== pull.head.sha'));
+  const execution = source.slice(source.indexOf('const pull = await createOrReusePullRequest'));
+  assert.ok(execution.indexOf('await waitForRequiredBuild(pull.head.sha)') > 0);
 });
+
