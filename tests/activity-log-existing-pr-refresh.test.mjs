@@ -9,4 +9,8 @@ test('既存PR更新は追従前後に正本差分を検証する', async () => 
   const update = createOrReuse.indexOf('pull = await updateExistingPullRequest(pull, baseHead)');
   const after = createOrReuse.indexOf('await assertPullRequestMatchesTask(pull, task, expectedFiles)', before + 1);
   assert.ok(before >= 0 && update > before && after > update);
+  const updateFunction = source.slice(source.indexOf('async function updateExistingPullRequest'), source.indexOf('async function createOrReusePullRequest'));
+  assert.match(updateFunction, /method: 'PUT'/);
+  assert.match(updateFunction, /expected_head_sha: pull.head.sha/);
+
 });
