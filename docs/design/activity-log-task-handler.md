@@ -1,7 +1,7 @@
 # Activity Log Task Handler
 
 > 作成日: 2026-11-30
-> 更新日: 2026-11-30
+> 更新日: 2026-12-02
 > 作成者: Codex
 
 この文書は [Activity Log Issue Validator](./activity-log-issue-validator.md) が返す構造化タスクを、月次 Markdown の正本へ反映する決定的な Handler の契約を定めます。Handler は GitHub API、Issue 投稿・更新、Issue クローズ、Actions の起動を行いません。
@@ -32,14 +32,14 @@
 
 - パスは検証済み対象日から `content/activity-log/YYYY/YYYY-MM.md` として決め、任意の Issue 値をパスに結合しません。
 - 既存月へ追加する場合は、ファイル全体の front matter、表示用囲み、月・日・アンカー、日付降順、箇条書きを検証します。形が壊れている場合は停止します。
-- 月次ファイルがまだない場合は、新規追加に限り、既存の年フォルダー内へ規約どおりの月次ファイルを作れます。年フォルダーがない場合は年カテゴリ設定を推測して作らず停止します。
+- 月次ファイルがまだない場合は、新規追加に限り、規約どおりの月次ファイルを作れます。年フォルダーが存在しない新規年では、`content/activity-log/YYYY/_category_.json` を既存年と同じ形式（年ラベル、年順の位置、折りたたみ設定）で生成してから月次ファイルを追加します。既存の `content/activity-log/` 自体がない場合、年パスがファイルやシンボリックリンクの場合、訂正対象の年・月がない場合は停止します。
 - 新しい日付は降順の位置へ挿入し、他の日付の既存文字列・書式を再生成しません。他の月に同じ日付があれば停止します。
 - 同じ日付・同じ本文の再実行は `unchanged` です。Validator が新規追加を `DATE_ALREADY_RECORDED` として拒否した場合も、Handler は最新Issue検証が他の理由で成功しない限り続行せず、月次ファイルの当該日が活動行まで完全一致した場合だけ冪等な `unchanged` とします。同じ日付への新規追加で内容が違う場合は停止します。
 - 既存日の訂正は、同一内容なら `unchanged` とします。異なる内容への置換は `CORRECTION_POLICY_UNDEFINED` で停止します。現行 Issue Form に訂正の根拠項目がなく、何を根拠にどの差分を許可するか未定義のためです。機械実行可能な訂正を許可するには、登録仕様・フォーム・Validatorに訂正根拠と判定規則を先に追加してください。
 
 ## 排他、競合、原子的書込
 
-Handler は対象月ごとの `wx` ロックファイルを使い、協調する同一リポジトリ内プロセスを直列化します。ロックが残っている場合に期限を推定して自動削除しません。運用者が停止済みプロセスを確認してから対処します。
+Handler は対象年ごとの `wx` ロックファイルをリポジトリ直下に置き、同じ年の協調プロセスを直列化します。リポジトリ直下に置くため、Content の Activity Log 検査が一時ロックを公開データとして扱いません。ロックが残っている場合に期限を推定して自動削除しません。運用者が停止済みプロセスを確認してから対処します。
 
 既存ファイルは初回読み込み時の SHA-256 と書込直前の内容を比較し、変化していたら停止します。一時ファイルを同じディレクトリに作り同期した後、既存ファイルは rename で置換し、新規作成は排他的な hard link で追加します。これにより部分書込と新規ファイル作成時の上書きを避けます。未協調プロセスや手動編集が既存ファイルの最終比較直後に書く競合、プロセス異常終了後のロック残存はローカルファイルシステムの制約として残ります。
 
@@ -47,9 +47,9 @@ GitHub Actions はリポジトリ単位の `concurrency` を設定し、同じ�
 
 ## テスト
 
-`npm test` で Handler の単体テストと Validator との結合テストを実行します。テストは一時ディレクトリだけを変更し、実際の Activity Log を編集・公開しません。GitHub Actions からの認可・再取得・PR・自動マージ・Pages確認と結果記録は[Activity Log Task Automation](../../.github/workflows/activity-log-automation.yml)および `scripts/activity-log-task-automation.mjs` を参照してください。実機設定と導入検証の状況は対象リポジトリの公開文書に秘密値を含めず、個人ハブ内の検証報告に整理します。
+`npm test` で Handler の単体テストと Validator との結合テストを実行します。テストは一時ディレクトリだけを変更し、実際の Activity Log を編集・公開しません。GitHub Actions からの認可・再取得・PR・自動マージ・Pages確認と結果記録は[Activity Log Task Automation](../../.github/workflows/activity-log-automation.yml)および `scripts/activity-log-task-automation.mjs` を参照してください。新規年を作る場合、PR は対象月 Markdown と `_category_.json` の2ファイルだけを許可し、ビルドで新しい年/月の公開ルートを検証します。実機設定と導入検証の状況は対象リポジトリの公開文書に秘密値を含めず、個人ハブ内の検証報告に整理します。
 
 PR 作成後は、その head SHA の必須 `build` 成功を待ち、Issue と月次正本を再取得して認可・公開用内容を再検証します。Issue または PR の内容が当初のタスクと変わっていれば自動マージを有効にせず停止します。
 
-必須 build 後は PR を再取得し、PR が open のまま build 済み head SHA と一致し、base が対象時点の `main` であることを確認します。Validator の `monthRecord.exists` は月次ファイル自体の有無ではなく、対象日の見出しの有無を示します。
+必須 build 後は PR を再取得し、PR が open のまま build 済み head SHA と一致し、base が対象時点の `main` であることを確認します。Validator の `monthRecord.status` は月次ファイルの取得・不存在確認状態、`monthRecord.dateExists` は取得できた月次ファイル内の対象日見出しの有無を示します。
 

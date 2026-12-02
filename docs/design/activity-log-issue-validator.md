@@ -1,7 +1,7 @@
 # Activity Log Issue Validator
 
 > 作成日: 2026-11-29
-> 更新日: 2026-12-01
+> 更新日: 2026-12-02
 > 作成者: Codex
 
 この文書は、Activity Log 更新依頼を実行側へ渡す前に検証する、AIを使わない決定的な処理の契約を定めます。入力契約の正本は[Activity Log 更新依頼 Issue の登録仕様](../procedures/activity-log-issue-registration.md)、月次記録の正本は `content/activity-log/YYYY/YYYY-MM.md` です。
@@ -34,7 +34,7 @@ validateActivityLogIssue(issue, {
   state: {
     issuesComplete: true, // open・closed の全ページを取得できた場合のみ true
     issues: [],           // 番号・タイトル・本文・状態を含む Issue データ
-    monthRecord: {available: true, exists: false}, // 対象日の記録有無
+    monthRecord: {status: 'present', dateExists: false}, // 月次ファイルを取得し、対象日がない
   },
 });
 ```
@@ -45,11 +45,21 @@ validateActivityLogIssue(issue, {
 
 低レベルの `authorizeActivityLogIssue`、`validateActivityLogIssueInput`、`validateActivityLogIssueState` も個別テスト用に公開しています。これらの個別関数を実運用でつなぐ場合は、最終段階まで全て成功したことを確認してください。
 
+月次状態は月次ファイルの取得状態と、対象日見出しの有無を混同しないため、次の形で渡します。
+
+| `monthRecord` | 意味 |
+| --- | --- |
+| `{status: 'present', dateExists: true/false}` | 月次ファイル本文を取得し、対象日見出しを確認した |
+| `{status: 'absent', dateExists: false}` | 404後に同一revisionの親一覧を完全に確認し、対象ファイルがないと確定した |
+| `{status: 'unavailable'}`、欠落、不正形式 | ファイルまたは不存在を確認できない。`unavailable` とする |
+
+状態取得層は `absent` を設定する前に親ディレクトリの完全性を確認します。年ディレクトリが404の場合は `content/activity-log/` の完全な一覧で対象年がないことを確かめます。認証・権限・通信障害、一覧のページング・上限・切り詰め、一覧に存在するファイルの本文取得不能、基底ディレクトリの欠落は `absent` ではありません。
+
 ## 状態条件と重複
 
 - 別Issueのタイトルが対象日と一致するか、本文に標準形式または旧形式の対象日を持つ Activity Log 更新依頼であれば、状態（open/closed）を問わず重複として拒否します。両形式は同じ日付に正規化して比較します。
-- `新規追加` は対象日の月次記録がない場合だけ通します。
-- `既存日の訂正` は対象日の月次記録がある場合だけ通します。
+- `新規追加` は `present` で対象日がない場合、または `absent` が確定した場合だけ通します。
+- `既存日の訂正` は `present` かつ対象日の月次記録がある場合だけ通します。`absent` は対象不足として拒否します。
 - Issue一覧の全ページ取得に失敗した場合、または月次正本の読み取り結果が欠けた場合は `unavailable` とします。
 
 状態検証の呼び出し元は、Issue の検索結果だけでなく登録仕様が求める本文の日付照合もできるだけ漏れなく行う必要があります。検索 API の結果が全件であると証明できない場合は `issuesComplete: false` を渡します。

@@ -9,6 +9,7 @@ import {
   validateActivityLogIssueMetadata,
 } from './activity-log-issue-validator.mjs';
 import {applyActivityLogTask} from './activity-log-task-handler.mjs';
+import {resolveActivityLogMonth} from './activity-log-month-state.mjs';
 
 const owner = 'Yuu503';
 const repository = 'atelier-yuu-website';
@@ -80,24 +81,30 @@ function monthPath(date) {
   return `content/activity-log/${year}/${year}-${month}.md`;
 }
 
-async function getMonthRecord(date) {
-  const filePath = monthPath(date);
-  const response = await fetch(`${apiRoot}/repos/${repo}/contents/${filePath}?ref=main`, {
-    headers: {Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}`, 'X-GitHub-Api-Version': '2022-11-28'},
-  });
-  if (response.status === 404) return {available: true, exists: false, content: null};
-  if (!response.ok) stop('unavailable', `MONTH_API_${response.status}`, '対象月の Activity Log を確認できません');
-  const file = await response.json();
-  if (file.encoding !== 'base64' || typeof file.content !== 'string') stop('unavailable', 'MONTH_CONTENT_INVALID', '対象月の Activity Log の形式を確認できません');
-  const content = Buffer.from(file.content, 'base64').toString('utf8');
-  return {available: true, exists: monthRecordContainsDate(content, date), content};
-}
-
-export function monthRecordContainsDate(content, date) {
-  const [, month, day] = date.match(/^\d{4}-(\d{2})-(\d{2})$/u) ?? [];
-  if (!month || !day) return false;
-  const heading = `## ${Number(month)}月${Number(day)}日 {/* #${date} */}`;
-  return content.split(/\r?\n/u).includes(heading);
+async function getMonthRecord(date, revision) {
+  const apiHeaders = {Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}`, 'X-GitHub-Api-Version': '2022-11-28'};
+  const readFile = async (filePath) => {
+    const response = await fetch(`${apiRoot}/repos/${repo}/contents/${filePath}?ref=${revision}`, {headers: apiHeaders});
+    if (response.status === 404) return {status: 'not_found'};
+    if (!response.ok) return {status: 'unavailable'};
+    const file = await response.json();
+    if (file.type !== 'file' || file.path !== filePath || file.encoding !== 'base64' || typeof file.content !== 'string') return {status: 'unavailable'};
+    return {status: 'present', content: Buffer.from(file.content, 'base64').toString('utf8')};
+  };
+  const listDirectory = async (directoryPath) => {
+    const response = await fetch(`${apiRoot}/repos/${repo}/contents/${directoryPath}?ref=${revision}`, {headers: apiHeaders});
+    if (response.status === 404) return {status: 'not_found'};
+    if (!response.ok) return {status: 'unavailable'};
+    const entries = await response.json();
+    const hasNextPage = (response.headers.get('link') ?? '').split(',').some((part) => part.includes('rel="next"'));
+    if (!Array.isArray(entries) || hasNextPage || entries.length >= 1000
+      || entries.some((entry) => typeof entry?.name !== 'string' || typeof entry?.type !== 'string'
+        || typeof entry?.path !== 'string' || entry.path !== `${directoryPath}/${entry.name}`)) {
+      return {status: 'incomplete'};
+    }
+    return {status: 'complete', entries};
+  };
+  return resolveActivityLogMonth(date, {readFile, listDirectory});
 }
 
 async function validateLatest(number, expectedHead) {
@@ -111,13 +118,13 @@ async function validateLatest(number, expectedHead) {
     ? issue.title.slice(issuePrefix.length)
     : '';
   if (/^\d{4}-\d{2}-\d{2}$/u.test(targetDate)) {
-    monthRecord = await getMonthRecord(targetDate);
+    monthRecord = await getMonthRecord(targetDate, head);
   } else {
-    monthRecord = {available: true, exists: false};
+    monthRecord = {status: 'unavailable', reason: 'INVALID_TARGET_DATE', yearExists: null, dateExists: false};
   }
   const validation = validateActivityLogIssue({...issue, type: issueType}, {
     allowedAuthorLogins: ['Yuu503'],
-    state: {issuesComplete: true, issues, monthRecord: {available: monthRecord.available, exists: monthRecord.exists}},
+    state: {issuesComplete: true, issues, monthRecord: {status: monthRecord.status, dateExists: monthRecord.dateExists}},
   });
   return {issue, trustedIssue: {...issue, type: issueType}, validation, monthRecord};
 }
@@ -192,15 +199,47 @@ export function assertMonthContentMatchesTask(content, task) {
   if (JSON.stringify(entries) !== JSON.stringify(task.activityEntries)) stop('unavailable', 'EXISTING_PR_CONTENT_MISMATCH', '既存 PR の活動記録が最新 Issue と一致しません');
 }
 
-async function assertPullRequestMatchesTask(pull, task, filePath) {
-  const {data: files} = await request(`/repos/${repo}/pulls/${pull.number}/files?per_page=100`);
-  if (files.length !== 1 || files[0].filename !== filePath) stop('unavailable', 'EXISTING_PR_DIFF_UNEXPECTED', '既存 PR の差分が Activity Log の対象月ファイルだけではありません');
+export function isExpectedYearCategory(content, year) {
+  let category;
+  try { category = JSON.parse(content); } catch { return false; }
+  const expectedCategory = {
+    label: `${year}年`,
+    position: -Number(year),
+    collapsible: true,
+    collapsed: false,
+  };
+  return Boolean(category && typeof category === 'object' && !Array.isArray(category)
+    && JSON.stringify(Object.keys(category).sort()) === JSON.stringify(Object.keys(expectedCategory).sort())
+    && Object.entries(expectedCategory).every(([key, value]) => category[key] === value));
+}
+
+async function assertPullRequestMatchesTask(pull, task, expectedFiles) {
+  const {data: files, headers} = await request(`/repos/${repo}/pulls/${pull.number}/files?per_page=100`);
+  const actualFiles = Array.isArray(files) ? files.map(({filename}) => filename).sort() : [];
+  const expected = [...expectedFiles].sort();
+  if ((headers.get('link') ?? '').includes('rel="next"')
+    || actualFiles.length !== expected.length
+    || actualFiles.some((file, index) => file !== expected[index])) {
+    stop('unavailable', 'EXISTING_PR_DIFF_UNEXPECTED', '既存 PR の差分が対象月ファイルと必要な年カテゴリ設定だけではありません');
+  }
+  const filePath = monthPath(task.targetDate);
   const {data: file} = await request(`/repos/${repo}/contents/${filePath}?ref=${pull.head.sha}`);
   if (file.encoding !== 'base64' || typeof file.content !== 'string') stop('unavailable', 'EXISTING_PR_CONTENT_UNAVAILABLE', '既存 PR の対象月ファイルを取得できません');
   assertMonthContentMatchesTask(Buffer.from(file.content, 'base64').toString('utf8'), task);
+  const categoryPath = expectedFiles.find((expectedPath) => expectedPath.endsWith('/_category_.json'));
+  if (categoryPath) {
+    const {data: categoryFile} = await request(`/repos/${repo}/contents/${categoryPath}?ref=${pull.head.sha}`);
+    if (categoryFile.type !== 'file' || categoryFile.path !== categoryPath
+      || categoryFile.encoding !== 'base64' || typeof categoryFile.content !== 'string') {
+      stop('unavailable', 'NEW_YEAR_CATEGORY_UNAVAILABLE', '新しい年のカテゴリ設定を取得できません');
+    }
+    if (!isExpectedYearCategory(Buffer.from(categoryFile.content, 'base64').toString('utf8'), task.targetDate.slice(0, 4))) {
+      stop('unavailable', 'NEW_YEAR_CATEGORY_MISMATCH', '新しい年のカテゴリ設定が既存の年表示形式と一致しません');
+    }
+  }
 }
 
-async function createOrReusePullRequest(task, filePath, baseHead, number) {
+async function createOrReusePullRequest(task, filePath, expectedFiles, baseHead, number) {
   const branch = `automation/activity-log-issue-${number}`;
   let pull = await pullRequestForBranch(branch);
   if (!pull) {
@@ -208,23 +247,23 @@ async function createOrReusePullRequest(task, filePath, baseHead, number) {
     const fetchedHead = git(['rev-parse', 'FETCH_HEAD']);
     if (fetchedHead !== baseHead) stop('unavailable', 'REMOTE_MAIN_CHANGED', 'PR 作成前に main が更新されたため変更を提案しません');
     git(['checkout', '-B', branch, 'FETCH_HEAD']);
-    const changed = git(['status', '--porcelain', '--', filePath]);
+    const changed = git(['status', '--porcelain', '--', ...expectedFiles]);
     if (!changed) stop('failed', 'HANDLER_DID_NOT_CHANGE', 'Handler は更新済みと返しましたが対象ファイルの変更がありません');
     git(['config', 'user.name', 'Activity Log Automation']);
     git(['config', 'user.email', 'activity-log-automation[bot]@users.noreply.github.com']);
-    git(['add', '--', filePath]);
+    git(['add', '--', ...expectedFiles]);
     git(['commit', '-m', `Activity Log ${task.targetDate} を更新`]);
     gitWithToken(['push', '--set-upstream', 'origin', branch]);
     const created = await request(`/repos/${repo}/pulls`, {method: 'POST', body: {
       title: `Activity Log ${task.targetDate} を更新`,
       head: branch,
       base: 'main',
-      body: `Issue #${number} の認可・入力・最新状態を検証し、Handler が対象月ファイルだけを更新しました。\n\n- 対象日: ${task.targetDate}\n- 更新ファイル: \`${filePath}\`\n- Issue: https://github.com/${repo}/issues/${number}\n- 実行: ${runUrl}`,
+      body: `Issue #${number} の認可・入力・最新状態を検証し、Handler が対象月ファイル${expectedFiles.length > 1 ? 'と新しい年カテゴリ設定' : ''}を更新しました。\n\n- 対象日: ${task.targetDate}\n- 更新ファイル: ${expectedFiles.map((file) => `\`${file}\``).join(', ')}\n- Issue: https://github.com/${repo}/issues/${number}\n- 実行: ${runUrl}`,
     }});
     pull = created.data;
   }
   if (pull.state !== 'open' || pull.base.ref !== 'main') stop('unavailable', 'EXISTING_PR_NOT_OPEN', '既存の自動生成 PR が open ではありません');
-  await assertPullRequestMatchesTask(pull, task, filePath);
+  await assertPullRequestMatchesTask(pull, task, expectedFiles);
   return pull;
 }
 
@@ -389,15 +428,19 @@ async function run() {
   }
   const task = validation.status === 'valid' ? validation.task : replay.task;
   const filePath = monthPath(task.targetDate);
+  const expectedFiles = [filePath];
+  if (validation.status === 'valid' && monthRecord.status === 'absent' && monthRecord.yearExists === false) {
+    expectedFiles.push(`content/activity-log/${task.targetDate.slice(0, 4)}/_category_.json`);
+  }
   if (alreadyApplied) {
     const pull = await pullRequestForBranch(`automation/activity-log-issue-${number}`);
     if (!pull?.merged || !pull.merge_commit_sha || pull.base.ref !== 'main') {
       await reportAuthorizedIssue(number, 'ALREADY_APPLIED_NEEDS_PUBLICATION_EVIDENCE', '同じ内容は main に存在しますが、対応するマージ済み PR を確認できないため Issue を close しません');
       return;
     }
-    await assertPullRequestMatchesTask(pull, task, filePath);
-    const mainRecord = await getMonthRecord(task.targetDate);
-    if (!mainRecord.exists) stop('unavailable', 'MERGED_CONTENT_NOT_ON_MAIN', '対象日の記録が main にあることを確認できません');
+    await assertPullRequestMatchesTask(pull, task, [filePath]);
+    const mainRecord = await getMonthRecord(task.targetDate, await getMainHead());
+    if (mainRecord.status !== 'present' || !mainRecord.dateExists) stop('unavailable', 'MERGED_CONTENT_NOT_ON_MAIN', '対象日の記録が main にあることを確認できません');
     assertMonthContentMatchesTask(mainRecord.content, task);
     const deployed = await waitForPages(pull.merge_commit_sha);
     const publicUrl = await verifyPublicActivity(task);
@@ -422,7 +465,7 @@ async function run() {
     return;
   }
 
-  const pull = await createOrReusePullRequest(task, filePath, baseHead, number);
+  const pull = await createOrReusePullRequest(task, filePath, expectedFiles, baseHead, number);
   await waitForRequiredBuild(pull.head.sha);
   const currentPull = (await request(`/repos/${repo}/pulls/${pull.number}`)).data;
   if (currentPull.state !== 'open' || currentPull.head.sha !== pull.head.sha
@@ -433,7 +476,7 @@ async function run() {
   if (latestBeforeMerge.validation.status !== 'valid' || !sameActivityTask(task, latestBeforeMerge.validation.task)) {
     stop('unavailable', 'ISSUE_CHANGED_BEFORE_MERGE', 'PR の build 中に Issue の認可状態または公開用活動内容が変わったため、自動マージを停止しました');
   }
-  await assertPullRequestMatchesTask(currentPull, latestBeforeMerge.validation.task, filePath);
+  await assertPullRequestMatchesTask(currentPull, latestBeforeMerge.validation.task, expectedFiles);
   await enableAutoMerge(currentPull);
   const merged = await waitForMerge(currentPull.number);
   const deployed = await waitForPages(merged.merge_commit_sha);

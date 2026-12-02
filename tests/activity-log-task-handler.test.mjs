@@ -42,7 +42,7 @@ async function setup(t) {
 function validated(taskIssue = issue, monthExists = false, overrides = {}) {
   return validateActivityLogIssue({...taskIssue, ...overrides}, {
     allowedAuthorLogins: ['Yuu503'],
-    state: {issuesComplete: true, issues: [], monthRecord: {available: true, exists: monthExists}},
+    state: {issuesComplete: true, issues: [], monthRecord: monthExists ? {status: 'present', dateExists: true} : {status: 'absent', dateExists: false}},
   });
 }
 
@@ -124,6 +124,31 @@ test('新しい月次ファイルを作成し、日付から対象月を決定�
   assert.match(created, /## 12月1日 \{\/\* #2026-12-01 \*\/\}/);
 });
 
+test('新しい年の初回追加は年カテゴリと月次ファイルを作成する', async (t) => {
+  const {rootDir} = await setup(t);
+  const januaryIssue = {...issue, number: 904, title: 'Activity Log 更新依頼 - 2027-01-03', body: issue.body.replaceAll('2026-11-29', '2027-01-03')};
+  const result = await applyActivityLogTask(validated(januaryIssue).task, {rootDir, revalidate: revalidator(januaryIssue)});
+  assert.equal(result.status, 'updated');
+  assert.equal(result.path, 'content/activity-log/2027/2027-01.md');
+  const yearPath = path.join(rootDir, 'content', 'activity-log', '2027');
+  assert.deepEqual(JSON.parse(await readFile(path.join(yearPath, '_category_.json'), 'utf8')), {
+    label: '2027年', position: -2027, collapsible: true, collapsed: false,
+  });
+  assert.match(await readFile(path.join(yearPath, '2027-01.md'), 'utf8'), /## 1月3日 \{\/\* #2027-01-03 \*\/\}/);
+});
+
+test('新しい年の最終再検証に失敗した場合は空の年フォルダーを残さない', async (t) => {
+  const {rootDir} = await setup(t);
+  const januaryIssue = {...issue, number: 905, title: 'Activity Log 更新依頼 - 2027-01-03', body: issue.body.replaceAll('2026-11-29', '2027-01-03')};
+  let calls = 0;
+  const result = await applyActivityLogTask(validated(januaryIssue).task, {
+    rootDir,
+    revalidate: async () => ++calls === 1 ? validated(januaryIssue) : ({status: 'unavailable', reason: {code: 'MONTH_RECORD_UNAVAILABLE'}}),
+  });
+  assert.equal(result.status, 'unavailable');
+  await assert.rejects(readFile(path.join(rootDir, 'content', 'activity-log', '2027', '_category_.json')), {code: 'ENOENT'});
+});
+
 test('対象日が別の月次ファイルにある場合は月跨ぎ重複として拒否する', async (t) => {
   const {rootDir} = await setup(t);
   const novemberPath = path.join(rootDir, 'content', 'activity-log', '2026', '2026-11.md');
@@ -156,7 +181,7 @@ test('書込前の状態変化・再検証不能・ロック競合は更新し�
   const unavailable = await applyActivityLogTask(validated().task, {rootDir, revalidate: async () => ({status: 'unavailable', reason: {code: 'ISSUE_LIST_INCOMPLETE'}})});
   assert.equal(unavailable.status, 'unavailable');
   assert.equal(unavailable.reason.code, 'REVALIDATION_UNAVAILABLE');
-  const lockPath = `${monthPath}.task-handler.lock`;
+  const lockPath = path.join(rootDir, '.activity-log-2026.task-handler.lock');
   await writeFile(lockPath, 'another process');
   const locked = await applyActivityLogTask(validated().task, {rootDir, revalidate: revalidator(issue, true)});
   assert.equal(locked.reason.code, 'MONTH_LOCKED');

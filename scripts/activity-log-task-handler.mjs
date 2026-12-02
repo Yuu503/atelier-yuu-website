@@ -1,5 +1,5 @@
 import {createHash, randomUUID} from 'node:crypto';
-import {link, lstat, open, readFile, readdir, realpath, rename, rm, stat} from 'node:fs/promises';
+import {link, lstat, mkdir, open, readFile, readdir, realpath, rename, rm, rmdir, stat} from 'node:fs/promises';
 import path from 'node:path';
 
 const prefix = 'Activity Log 更新依頼 - ';
@@ -184,21 +184,32 @@ export async function applyActivityLogTask(task, {rootDir, revalidate} = {}) {
 
   const activityRoot = path.join(paths.root, 'content', 'activity-log');
   const yearPath = path.join(activityRoot, paths.year);
-  let yearStat;
-  try { yearStat = await stat(yearPath); } catch { return result('unavailable', 'TARGET_YEAR_UNAVAILABLE', '対象年の Activity Log フォルダーを確認できません'); }
-  if (!yearStat.isDirectory()) return result('unavailable', 'TARGET_YEAR_UNAVAILABLE', '対象年の Activity Log フォルダーがありません');
+  let yearExists = true;
+  try {
+    const yearStat = await stat(yearPath);
+    if (!yearStat.isDirectory()) return result('unavailable', 'TARGET_YEAR_UNAVAILABLE', '対象年の Activity Log フォルダーではありません');
+  } catch (error) {
+    if (error.code !== 'ENOENT') return result('unavailable', 'TARGET_YEAR_UNAVAILABLE', '対象年の Activity Log フォルダーを確認できません');
+    yearExists = false;
+    if (task.taskKind !== '新規追加') return result('rejected', 'CORRECTION_TARGET_MISSING', '訂正対象となる年フォルダーがありません');
+  }
   try {
     const rootRealPath = await realpath(paths.root);
-    const yearRealPath = await realpath(yearPath);
-    const relativeYear = path.relative(rootRealPath, yearRealPath);
-    if (relativeYear.startsWith('..') || path.isAbsolute(relativeYear)) return result('rejected', 'TARGET_PATH_INVALID', '対象年フォルダーがリポジトリ外を指しています');
+    const activityRealPath = await realpath(activityRoot);
+    const relativeActivity = path.relative(rootRealPath, activityRealPath);
+    if (relativeActivity.startsWith('..') || path.isAbsolute(relativeActivity)) return result('rejected', 'TARGET_PATH_INVALID', 'Activity Log フォルダーがリポジトリ外を指しています');
+    if (yearExists) {
+      const yearRealPath = await realpath(yearPath);
+      const relativeYear = path.relative(activityRealPath, yearRealPath);
+      if (relativeYear.startsWith('..') || path.isAbsolute(relativeYear)) return result('rejected', 'TARGET_PATH_INVALID', '対象年フォルダーが Activity Log 外を指しています');
+    }
     const targetInfo = await lstat(paths.target).catch((error) => error.code === 'ENOENT' ? null : Promise.reject(error));
     if (targetInfo?.isSymbolicLink()) return result('rejected', 'TARGET_PATH_INVALID', '月次ファイルがシンボリックリンクのため更新を停止しました');
   } catch {
     return result('unavailable', 'TARGET_PATH_UNAVAILABLE', '対象月の実パスを安全に確認できません');
   }
 
-  const lockPath = `${paths.target}.task-handler.lock`;
+  const lockPath = path.join(paths.root, `.activity-log-${paths.year}.task-handler.lock`);
   let lock;
   try { lock = await open(lockPath, 'wx'); } catch (error) {
     return error.code === 'EEXIST'
@@ -207,9 +218,26 @@ export async function applyActivityLogTask(task, {rootDir, revalidate} = {}) {
   }
 
   let tempPath;
+  let createdYear = false;
+  let createdCategory = false;
+  let monthCreated = false;
   try {
     const validation = await revalidateTask(task, revalidate, true);
     if (validation && !validation.alreadyRecorded) return validation;
+    if (!yearExists) {
+      await mkdir(yearPath);
+      createdYear = true;
+      const createdYearPath = await realpath(yearPath);
+      const createdYearRelative = path.relative(await realpath(activityRoot), createdYearPath);
+      if (createdYearRelative.startsWith('..') || path.isAbsolute(createdYearRelative)) {
+        return result('rejected', 'TARGET_PATH_INVALID', '新しい年フォルダーが Activity Log 外を指しています');
+      }
+      const categoryPath = path.join(yearPath, '_category_.json');
+      const category = `${JSON.stringify({label: `${paths.year}年`, position: -Number(paths.year), collapsible: true, collapsed: false}, null, 2)}\n`;
+      const categoryHandle = await open(categoryPath, 'wx');
+      createdCategory = true;
+      try { await categoryHandle.writeFile(category, 'utf8'); await categoryHandle.sync(); } finally { await categoryHandle.close(); }
+    }
     let content;
     let originalHash = null;
     let existed = false;
@@ -260,6 +288,7 @@ export async function applyActivityLogTask(task, {rootDir, revalidate} = {}) {
         if (error.code === 'EEXIST') return result('unavailable', 'MONTH_CREATED_CONCURRENTLY', '対象月が処理中に作成されたため書込を停止しました');
         throw error;
       }
+      monthCreated = true;
       await rm(tempPath, {force: true});
     }
     tempPath = undefined;
@@ -270,5 +299,9 @@ export async function applyActivityLogTask(task, {rootDir, revalidate} = {}) {
     if (tempPath) await rm(tempPath, {force: true}).catch(() => {});
     await lock.close().catch(() => {});
     await rm(lockPath, {force: true}).catch(() => {});
+    if (createdYear && !monthCreated) {
+      if (createdCategory) await rm(path.join(yearPath, '_category_.json'), {force: true}).catch(() => {});
+      await rmdir(yearPath).catch(() => {});
+    }
   }
 }
