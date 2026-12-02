@@ -45,8 +45,8 @@ test('PR の必須 build 完了後に Issue と PR の内容を再検証して�
   assert.match(source, /async function waitForRequiredBuild\(headSha\)/);
   const updateBranch = source.indexOf('pull = await updateExistingPullRequest(pull, baseHead)');
   assert.ok(updateBranch >= 0 && buildCheck > updateBranch);
-  assert.match(source, /pulls\\/\\$\\{pull\\.number\\}\\/update-branch/u);
-  assert.match(source, /expected_head_sha: pull\\.head\\.sha/u);
+  assert.ok(source.includes('pulls/${pull.number}/update-branch'));
+  assert.ok(source.includes('expected_head_sha: pull.head.sha'));
 });
 
 test('公開ページ検証は HTML text と Markdown 表示文を比較する', () => {
