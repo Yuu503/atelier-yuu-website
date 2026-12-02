@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {access, readFile, readdir} from 'node:fs/promises';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 
 const root = new URL('../', import.meta.url);
 const exists = async (path) => access(new URL(path, root)).then(() => true, () => false);
@@ -171,13 +173,38 @@ test('Activity Log publication sources remain at their fixed paths and month anc
   assert.match(data, /path\.resolve\('content\/activity-log'\)/);
   assert.match(data, /href: `\/docs\/activity-log\//);
 
-  const {loadActivityLog} = await import('../scripts/activity-log-data.mjs');
-  const activityLog = await loadActivityLog();
-  assert.deepEqual(activityLog.errors, [], 'the Activity Log category index must not be mistaken for a year directory');
-  assert.equal(activityLog.monthFiles.length, 2, 'month discovery must continue to include only the monthly source files');
   const {activityLogMonthBuildRoute} = await import('../scripts/activity-log-data.mjs');
   assert.equal(activityLogMonthBuildRoute('2026/2026-10.md'), 'docs/activity-log/2026/2026-10/index.html');
   assert.equal(activityLogMonthBuildRoute('2027/2026-01.md'), null, 'month route paths must use one consistent year');
+});
+
+test('published Activity Log month sources exactly match independent filesystem discovery', async () => {
+  const activityLogDirectory = fileURLToPath(new URL('../content/activity-log/', import.meta.url));
+  const entries = await readdir(activityLogDirectory, {withFileTypes: true});
+  const monthPaths = [];
+
+  for (const entry of entries) {
+    if (entry.isFile() && entry.name === 'index.md') continue;
+    assert.equal(entry.isDirectory() && /^\d{4}$/u.test(entry.name), true,
+      `unexpected Activity Log entry: ${entry.name}`);
+
+    const year = entry.name;
+    for (const yearEntry of await readdir(path.join(activityLogDirectory, year), {withFileTypes: true})) {
+      if (yearEntry.isFile() && yearEntry.name === '_category_.json') continue;
+      const match = yearEntry.name.match(/^(\d{4})-(\d{2})\.md$/u);
+      assert.equal(yearEntry.isFile() && match?.[1] === year && Number(match?.[2]) >= 1 && Number(match?.[2]) <= 12, true,
+        `unexpected Activity Log year entry: ${year}/${yearEntry.name}`);
+      monthPaths.push(`${year}/${yearEntry.name}`);
+    }
+  }
+
+  const {loadActivityLog} = await import('../scripts/activity-log-data.mjs');
+  const activityLog = await loadActivityLog();
+  assert.deepEqual(activityLog.errors, [], 'Activity Log paths and records must be valid');
+  const loadedPaths = activityLog.monthFiles.map((file) =>
+    path.relative(activityLogDirectory, file).replaceAll(path.sep, '/'));
+  assert.equal(new Set(loadedPaths).size, loadedPaths.length, 'month discovery must not return duplicate sources');
+  assert.deepEqual(loadedPaths.sort(), monthPaths.sort(), 'loader must discover exactly the published monthly source files');
 });
 
 test('operational Activity Log manuals remain private to docs/', async () => {
