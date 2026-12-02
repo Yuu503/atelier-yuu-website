@@ -5,7 +5,7 @@ const monthFilePattern = /^(\d{4})-(\d{2})\.md$/u;
 const activityHeadingPattern = /^## \d{1,2}月\d{1,2}日 \{\/\* #(\d{4}-\d{2}-\d{2}) \*\/\}$/u;
 
 function attributeValue(element, name) {
-  const match = element.match(new RegExp(`\\b${name}=(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'iu'));
+  const match = element.match(new RegExp('\\b' + name + '=(?:"([^"]*)"|\\x27([^\\x27]*)\\x27|([^\\s>]+))', 'iu'));
   return match?.slice(1).find((value) => value !== undefined);
 }
 
@@ -28,10 +28,10 @@ export async function expectedRecentActivityLinks(directory, limit = 3) {
       const content = await readFile(path.join(directory, year, entry.name), 'utf8');
       for (const line of content.split(/\r?\n/u)) {
         const heading = line.match(activityHeadingPattern);
-        if (!heading || !heading[1].startsWith(`${year}-${month}-`)) continue;
+        if (!heading || !heading[1].startsWith(year + '-' + month + '-')) continue;
         records.push({
           date: heading[1],
-          href: `/docs/activity-log/${year}/${year}-${month}#${heading[1]}`,
+          href: '/docs/activity-log/' + year + '/' + year + '-' + month + '#' + heading[1],
         });
       }
     }
@@ -53,10 +53,12 @@ export function recentActivityLinksFromHtml(html) {
   const times = [...list.matchAll(/<time\b[^>]*>[\s\S]*?<\/time>/giu)];
   const links = [...list.matchAll(/<a\b[^>]*>/giu)];
   if (times.length !== links.length) return null;
-  return times.map((time, index) => ({
+  const pairs = times.map((time, index) => ({
     date: attributeValue(time[0].match(/^<time\b[^>]*>/iu)?.[0] ?? '', 'dateTime'),
     href: attributeValue(links[index][0], 'href'),
   }));
+  if (pairs.some(({date, href}) => !date || !href)) return null;
+  return pairs;
 }
 
 export function activityYearSectionsFromHtml(html) {
