@@ -239,6 +239,23 @@ async function assertPullRequestMatchesTask(pull, task, expectedFiles) {
   }
 }
 
+async function updateExistingPullRequest(pull, baseHead) {
+  if (pull.base.sha === baseHead) return pull;
+  await request(`/repos/${repo}/pulls/${pull.number}/update-branch`, {
+    method: 'PUT',
+    body: {expected_head_sha: pull.head.sha},
+  });
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    const currentPull = (await request(`/repos/${repo}/pulls/${pull.number}`)).data;
+    if (currentPull.state !== 'open' || currentPull.base.ref !== 'main') {
+      stop('unavailable', 'EXISTING_PR_NOT_OPEN', '既存の自動生成 PR が更新中に open ではなくなりました');
+    }
+    if (currentPull.base.sha === baseHead && currentPull.head.sha !== pull.head.sha) return currentPull;
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+  }
+  stop('unavailable', 'EXISTING_PR_UPDATE_TIMEOUT', '既存の自動生成 PR を最新 main へ追従できませんでした');
+}
+
 async function createOrReusePullRequest(task, filePath, expectedFiles, baseHead, number) {
   const branch = `automation/activity-log-issue-${number}`;
   let pull = await pullRequestForBranch(branch);
@@ -263,6 +280,8 @@ async function createOrReusePullRequest(task, filePath, expectedFiles, baseHead,
     pull = created.data;
   }
   if (pull.state !== 'open' || pull.base.ref !== 'main') stop('unavailable', 'EXISTING_PR_NOT_OPEN', '既存の自動生成 PR が open ではありません');
+  await assertPullRequestMatchesTask(pull, task, expectedFiles);
+  pull = await updateExistingPullRequest(pull, baseHead);
   await assertPullRequestMatchesTask(pull, task, expectedFiles);
   return pull;
 }
