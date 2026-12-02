@@ -175,6 +175,9 @@ test('Activity Log publication sources remain at their fixed paths and month anc
   const activityLog = await loadActivityLog();
   assert.deepEqual(activityLog.errors, [], 'the Activity Log category index must not be mistaken for a year directory');
   assert.equal(activityLog.monthFiles.length, 2, 'month discovery must continue to include only the monthly source files');
+  const {activityLogMonthBuildRoute} = await import('../scripts/activity-log-data.mjs');
+  assert.equal(activityLogMonthBuildRoute('2026/2026-10.md'), 'docs/activity-log/2026/2026-10/index.html');
+  assert.equal(activityLogMonthBuildRoute('2027/2026-01.md'), null, 'month route paths must use one consistent year');
 });
 
 test('operational Activity Log manuals remain private to docs/', async () => {
