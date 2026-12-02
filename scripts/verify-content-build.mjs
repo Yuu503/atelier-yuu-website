@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {access, readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {activityLogMonthBuildRoute, loadActivityLog} from './activity-log-data.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const build = path.join(root, 'build');
@@ -23,6 +24,16 @@ const publicRoutes = [
 
 for (const route of publicRoutes) {
   assert.equal(await exists(path.join(build, route)), true, `公開ページが生成されていません: ${route}`);
+}
+
+const activityLog = await loadActivityLog();
+assert.deepEqual(activityLog.errors, [], 'Activity Log の年・月構成が有効である必要があります');
+for (const file of activityLog.monthFiles) {
+  const relative = path.relative(path.join(root, 'content', 'activity-log'), file).replaceAll(path.sep, '/');
+  const route = activityLogMonthBuildRoute(relative);
+  assert.ok(route, `月次ファイルのパスが不正です: ${relative}`);
+  assert.equal(await exists(path.join(build, route)), true,
+    `月次ファイルから公開ページが生成されていません: ${relative}`);
 }
 
 const categoryPages = [

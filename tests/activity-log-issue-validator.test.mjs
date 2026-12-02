@@ -40,7 +40,7 @@ const trustedContext = Object.freeze({
   state: Object.freeze({
     issuesComplete: true,
     issues: Object.freeze([]),
-    monthRecord: Object.freeze({available: true, exists: false}),
+    monthRecord: Object.freeze({status: 'absent', dateExists: false}),
   }),
 });
 
@@ -167,7 +167,7 @@ test('同日依頼の重複をタイトルと本文の両方で検出する', ()
     {number: 22, title: '異なるタイトル', body: '### 対象日（JST）\n2026-11-28\n\n### 依頼種別\n新規追加', state: 'open'},
   ]) {
     const result = validateActivityLogIssueState({targetDate: '2026-11-28', taskKind: '新規追加'}, {
-      issuesComplete: true, issues: [duplicate], currentIssueNumber: 18, monthRecord: {available: true, exists: false},
+      issuesComplete: true, issues: [duplicate], currentIssueNumber: 18, monthRecord: {status: 'absent', dateExists: false},
     });
     assert.equal(result.reason.code, 'DUPLICATE_ISSUE');
   }
@@ -179,7 +179,7 @@ test('標準形式と旧形式をまたぐ同日本文は重複として扱う',
       issuesComplete: true,
       issues: [{number: 23, title: 'Activity Log 更新依頼 - 2026-11-27', body: `### 対象日（JST）\n${bodyDate}\n\n### 依頼種別\n既存日の訂正`, state: 'closed'}],
       currentIssueNumber: 18,
-      monthRecord: {available: true, exists: false},
+      monthRecord: {status: 'absent', dateExists: false},
     });
     assert.equal(result.reason.code, 'DUPLICATE_ISSUE');
   }
@@ -187,15 +187,15 @@ test('標準形式と旧形式をまたぐ同日本文は重複として扱う',
 
 test('月次記録と Issue 一覧の状態取得失敗は成功扱いにしない', () => {
   const task = {targetDate: '2026-11-28', taskKind: '新規追加'};
-  assert.equal(validateActivityLogIssueState(task, {issuesComplete: false, issues: [], monthRecord: {available: true, exists: false}}).status, 'unavailable');
-  assert.equal(validateActivityLogIssueState(task, {issuesComplete: true, issues: [], monthRecord: {available: false}}).reason.code, 'MONTH_RECORD_UNAVAILABLE');
+  assert.equal(validateActivityLogIssueState(task, {issuesComplete: false, issues: [], monthRecord: {status: 'absent', dateExists: false}}).status, 'unavailable');
+  assert.equal(validateActivityLogIssueState(task, {issuesComplete: true, issues: [], monthRecord: {status: 'unavailable'}}).reason.code, 'MONTH_RECORD_UNAVAILABLE');
 });
 
 test('新規追加と訂正の状態条件を区別する', () => {
-  const base = {issuesComplete: true, issues: [], monthRecord: {available: true, exists: true}};
+  const base = {issuesComplete: true, issues: [], monthRecord: {status: 'present', dateExists: true}};
   assert.equal(validateActivityLogIssueState({targetDate: '2026-11-28', taskKind: '新規追加'}, base).reason.code, 'DATE_ALREADY_RECORDED');
   assert.equal(validateActivityLogIssueState({targetDate: '2026-11-28', taskKind: '既存日の訂正'}, base).status, 'state_valid');
-  assert.equal(validateActivityLogIssueState({targetDate: '2026-11-28', taskKind: '既存日の訂正'}, {...base, monthRecord: {available: true, exists: false}}).reason.code, 'CORRECTION_TARGET_MISSING');
+  assert.equal(validateActivityLogIssueState({targetDate: '2026-11-28', taskKind: '既存日の訂正'}, {...base, monthRecord: {status: 'absent', dateExists: false}}).reason.code, 'CORRECTION_TARGET_MISSING');
 });
 
 test('敵対的な本文文字列をコードやパスとして評価せず、データのまま返す', () => {

@@ -3,6 +3,13 @@ import path from 'node:path';
 
 const activityLogDirectory = path.resolve('content/activity-log');
 
+export function activityLogMonthBuildRoute(relativePath) {
+  const match = relativePath.match(/^(\d{4})\/(\d{4})-(\d{2})\.md$/u);
+  if (!match || match[1] !== match[2]) return null;
+  const [, year, , month] = match;
+  return `docs/activity-log/${year}/${year}-${month}/index.html`;
+}
+
 function isValidDate(date) {
   const [year, month, day] = date.split('-').map(Number);
   const value = new Date(Date.UTC(year, month - 1, day));

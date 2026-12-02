@@ -176,9 +176,11 @@ export function validateActivityLogIssueState(task, state) {
   if (!state || state.issuesComplete !== true || !Array.isArray(state.issues)) {
     return result('unavailable', 'state', 'ISSUE_LIST_INCOMPLETE', 'open・closed を含む Issue 一覧を完全に確認できません');
   }
-  if (state.monthRecord?.available !== true || typeof state.monthRecord.exists !== 'boolean') {
-    return result('unavailable', 'state', 'MONTH_RECORD_UNAVAILABLE', '対象月の正本を確認できません');
-  }
+  const monthRecord = state.monthRecord;
+  const monthStateValid = monthRecord?.status === 'absent'
+    ? monthRecord.dateExists === false
+    : monthRecord?.status === 'present' && typeof monthRecord.dateExists === 'boolean';
+  if (!monthStateValid) return result('unavailable', 'state', 'MONTH_RECORD_UNAVAILABLE', '対象月の有無または内容を信頼できる状態で確認できません');
 
   const duplicates = state.issues.filter((issue) => issue?.number !== state.currentIssueNumber
     && isActivityRequest(issue)
@@ -187,10 +189,11 @@ export function validateActivityLogIssueState(task, state) {
     return {...result('rejected', 'state', 'DUPLICATE_ISSUE', '同じ対象日の Activity Log 更新依頼が既に存在します'), duplicates: duplicates.map(({number, state: issueState}) => ({number, state: issueState}))};
   }
 
-  if (task.taskKind === '新規追加' && state.monthRecord.exists) {
+  const dateExists = monthRecord.status === 'present' && monthRecord.dateExists;
+  if (task.taskKind === '新規追加' && dateExists) {
     return result('rejected', 'state', 'DATE_ALREADY_RECORDED', '対象日の記録が既に存在するため新規追加できません');
   }
-  if (task.taskKind === '既存日の訂正' && !state.monthRecord.exists) {
+  if (task.taskKind === '既存日の訂正' && !dateExists) {
     return result('rejected', 'state', 'CORRECTION_TARGET_MISSING', '訂正対象となる日次記録が存在しません');
   }
   return {status: 'state_valid', task};
