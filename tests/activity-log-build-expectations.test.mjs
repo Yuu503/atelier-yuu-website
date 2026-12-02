@@ -82,6 +82,15 @@ test('Recent Activity extraction ignores links outside the section and the secti
   assert.equal(recentActivityLinksFromHtml('<section aria-labelledby="activity-heading"></section><section aria-labelledby="activity-heading"></section>'), null);
 });
 
+test('Recent Activity rejects extra or missing links inside the activity list', () => {
+  const duplicate = '<section aria-labelledby=activity-heading><ul><li><time datetime=2026-12-02>02/12/2026</time><a href=/docs/activity-log/2026/2026-12#2026-12-02>entry</a><a href=/docs/other>extra</a></ul></section>';
+  const linkWithoutDate = '<section aria-labelledby=activity-heading><ul><li><time datetime=2026-12-02>02/12/2026</time><a href=/docs/activity-log/2026/2026-12#2026-12-02>entry</a><li><a href=/docs/other>extra</a></ul></section>';
+  const missingLink = '<section aria-labelledby=activity-heading><ul><li><time datetime=2026-12-02>02/12/2026</time></ul></section>';
+  assert.equal(recentActivityLinksFromHtml(duplicate), null);
+  assert.equal(recentActivityLinksFromHtml(linkWithoutDate), null);
+  assert.equal(recentActivityLinksFromHtml(missingLink), null);
+});
+
 test('HTML link checks accept minified unquoted attributes and omitted list-item end tags', () => {
   const html = '<section aria-labelledby=activity-heading><ul><li><time datetime=2026-12-02>02/12/2026</time> <a href=/docs/activity-log/2026/2026-12#2026-12-02>entry<li><time datetime=2026-12-01>01/12/2026</time> <a href="/docs/activity-log/2026/2026-12#2026-12-01">entry</ul></section>';
   assert.deepEqual(recentActivityLinksFromHtml(html), [

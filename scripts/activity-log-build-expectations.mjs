@@ -46,15 +46,17 @@ export function recentActivityLinksFromHtml(html) {
     .filter(([section]) => attributeValue(section.match(/^<section\b[^>]*>/iu)?.[0] ?? '', 'aria-labelledby') === 'activity-heading');
   if (sections.length !== 1) return null;
   const section = sections[0][0];
-  const entries = [];
-  for (const time of section.matchAll(/<time\b[^>]*>[\s\S]*?<\/time>/giu)) {
-    const remainder = section.slice(time.index + time[0].length);
-    const listBoundary = remainder.search(/<time\b|<\/ul>/iu);
-    const item = remainder.slice(0, listBoundary < 0 ? remainder.length : listBoundary);
-    const link = item.match(/<a\b[^>]*>/iu)?.[0] ?? '';
-    entries.push({date: attributeValue(time[0].match(/^<time\b[^>]*>/iu)?.[0] ?? '', 'dateTime'), href: attributeValue(link, 'href')});
-  }
-  return entries;
+  const lists = [...section.matchAll(/<ul\\b[^>]*>([\\s\\S]*?)<\\/ul>/giu)];
+  if (lists.length === 0) return [];
+  if (lists.length !== 1) return null;
+  const list = lists[0][1];
+  const times = [...list.matchAll(/<time\\b[^>]*>[\\s\\S]*?<\\/time>/giu)];
+  const links = [...list.matchAll(/<a\\b[^>]*>/giu)];
+  if (times.length !== links.length) return null;
+  return times.map((time, index) => ({
+    date: attributeValue(time[0].match(/^<time\\b[^>]*>/iu)?.[0] ?? '', 'dateTime'),
+    href: attributeValue(links[index][0], 'href'),
+  }));
 }
 
 export function activityYearSectionsFromHtml(html) {
