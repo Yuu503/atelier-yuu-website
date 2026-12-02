@@ -55,6 +55,19 @@ test('recent-link expectations sort across month and year boundaries and enforce
   });
 });
 
+test('12/2 candidate from Issue #56 moves 11/29 outside the latest three days', async () => {
+  await withActivityFiles({
+    '2026/2026-11.md': month('2026', '11', ['30', '29']),
+    '2026/2026-12.md': month('2026', '12', ['02', '01']),
+  }, async (directory) => {
+    assert.deepEqual(await expectedRecentActivityLinks(directory), [
+      {date: '2026-12-02', href: '/docs/activity-log/2026/2026-12#2026-12-02'},
+      {date: '2026-12-01', href: '/docs/activity-log/2026/2026-12#2026-12-01'},
+      {date: '2026-11-30', href: '/docs/activity-log/2026/2026-11#2026-11-30'},
+    ]);
+  });
+});
+
 test('Recent Activity extraction ignores links outside the section and the section CTA', () => {
   const html = `
     <a href="/docs/activity-log/1999/1999-01#1999-01-01">elsewhere</a>
