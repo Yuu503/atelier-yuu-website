@@ -12,6 +12,6 @@ test('既存PR更新は追従前後に正本差分を検証する', async () => 
   const updateFunction = source.slice(source.indexOf('async function updateExistingPullRequest'), source.indexOf('async function createOrReusePullRequest'));
   assert.match(updateFunction, /method: 'PUT'/);
   assert.match(updateFunction, /expected_head_sha: pull.head.sha/);
-  assert.match(updateFunction, /currentPull\\.base\\.sha === baseHead && currentPull\\.head\\.sha !== pull\\.head\\.sha/);
+  assert.ok(updateFunction.includes('currentPull.base.sha === baseHead && currentPull.head.sha !== pull.head.sha'));
 
 });
