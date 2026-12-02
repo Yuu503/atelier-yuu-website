@@ -3,7 +3,7 @@ import {mkdtemp, mkdir, rm, writeFile} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import {expectedRecentActivityLinks, recentActivityLinksFromHtml} from '../scripts/activity-log-build-expectations.mjs';
+import {activityYearSectionsFromHtml, expectedRecentActivityLinks, hrefLinkCount, recentActivityLinksFromHtml} from '../scripts/activity-log-build-expectations.mjs';
 
 async function withActivityFiles(files, callback) {
   const directory = await mkdtemp(path.join(os.tmpdir(), 'atelier-yuu-recent-activity-'));
@@ -78,5 +78,18 @@ test('Recent Activity extraction ignores links outside the section and the secti
   assert.deepEqual(recentActivityLinksFromHtml(html), [
     {date: '2026-12-02', href: '/docs/activity-log/2026/2026-12#2026-12-02'},
   ]);
-  assert.deepEqual(recentActivityLinksFromHtml('<section aria-labelledby="other-heading"></section>'), []);
+  assert.equal(recentActivityLinksFromHtml('<section aria-labelledby="other-heading"></section>'), null);
+  assert.equal(recentActivityLinksFromHtml('<section aria-labelledby="activity-heading"></section><section aria-labelledby="activity-heading"></section>'), null);
+});
+
+test('HTML link checks accept minified unquoted attributes and omitted list-item end tags', () => {
+  const html = '<section aria-labelledby=activity-heading><ul><li><time datetime=2026-12-02>02/12/2026</time> <a href=/docs/activity-log/2026/2026-12#2026-12-02>entry<li><time datetime=2026-12-01>01/12/2026</time> <a href="/docs/activity-log/2026/2026-12#2026-12-01">entry</ul></section>';
+  assert.deepEqual(recentActivityLinksFromHtml(html), [
+    {date: '2026-12-02', href: '/docs/activity-log/2026/2026-12#2026-12-02'},
+    {date: '2026-12-01', href: '/docs/activity-log/2026/2026-12#2026-12-01'},
+  ]);
+  assert.deepEqual(activityYearSectionsFromHtml('<section aria-labelledby=activity-log-2026><ul><li><a href=/docs/activity-log/2026/2026-12>month</ul></section>'), [
+    {year: '2026', html: '<section aria-labelledby=activity-log-2026><ul><li><a href=/docs/activity-log/2026/2026-12>month</ul></section>'},
+  ]);
+  assert.equal(hrefLinkCount(html, '/docs/activity-log/2026/2026-12#2026-12-02'), 1);
 });

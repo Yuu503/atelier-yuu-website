@@ -3,7 +3,7 @@ import {access, readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {activityLogMonthBuildRoute, loadActivityLog} from './activity-log-data.mjs';
-import {expectedRecentActivityLinks, recentActivityLinksFromHtml} from './activity-log-build-expectations.mjs';
+import {activityYearSectionsFromHtml, expectedRecentActivityLinks, hrefLinkCount, recentActivityLinksFromHtml} from './activity-log-build-expectations.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const build = path.join(root, 'build');
@@ -113,8 +113,18 @@ const activityMonths = activityLog.monthFiles.map((file) => {
   const [, year, month] = relative.match(/^(\d{4})\/\d{4}-(\d{2})\.md$/u) ?? [];
   return `/docs/activity-log/${year}/${year}-${month}`;
 });
+const activityYearSections = activityYearSectionsFromHtml(activityIndex);
+const activitySidebarStart = activityIndex.indexOf('<aside class="theme-doc-sidebar-container');
+const activitySidebarEnd = activityIndex.indexOf('</aside>', activitySidebarStart);
+assert.ok(activitySidebarStart >= 0 && activitySidebarEnd > activitySidebarStart,
+  'Activity Log のサイドバーが生成されていません');
+const activitySidebar = activityIndex.slice(activitySidebarStart, activitySidebarEnd);
 for (const href of activityMonths) {
-  assert.ok(activityIndex.includes(`href="${href}"`), `Activity Log の月一覧にリンクがありません: ${href}`);
+  const year = href.match(/\/docs\/activity-log\/(\d{4})\//u)?.[1];
+  const yearSection = activityYearSections.find((section) => section.year === year);
+  assert.ok(yearSection, `Activity Log の月一覧に年セクションがありません: ${year}`);
+  assert.equal(hrefLinkCount(yearSection.html, href), 1, `Activity Log の月一覧にリンクがありません: ${href}`);
+  assert.ok(hrefLinkCount(activitySidebar, href) >= 1, `Activity Log のサイドバーにリンクがありません: ${href}`);
 }
 
 const home = await readFile(path.join(build, 'index.html'), 'utf8');

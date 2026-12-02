@@ -4,6 +4,11 @@ import path from 'node:path';
 const monthFilePattern = /^(\d{4})-(\d{2})\.md$/u;
 const activityHeadingPattern = /^## \d{1,2}月\d{1,2}日 \{\/\* #(\d{4}-\d{2}-\d{2}) \*\/\}$/u;
 
+function attributeValue(element, name) {
+  const match = element.match(new RegExp(`\\b${name}=(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'iu'));
+  return match?.slice(1).find((value) => value !== undefined);
+}
+
 /**
  * Derive the homepage's expected recent links directly from the source month files.
  * This intentionally does not use the generated data module or Activity Log loader.
@@ -37,11 +42,29 @@ export async function expectedRecentActivityLinks(directory, limit = 3) {
 
 /** Return only date/link pairs inside the homepage's Recent Activity section. */
 export function recentActivityLinksFromHtml(html) {
-  const sections = [...html.matchAll(/<section\b(?=[^>]*\baria-labelledby="activity-heading")[^>]*>([\s\S]*?)<\/section>/gu)];
-  if (sections.length !== 1) return [];
-  const section = sections[0][1];
-  return [...section.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gu)].map(([, item]) => ({
-    date: item.match(/<time\b[^>]*\bdateTime="([^"]+)"/iu)?.[1],
-    href: item.match(/<a\b[^>]*\bhref="([^"]+)"/u)?.[1],
-  }));
+  const sections = [...html.matchAll(/<section\b[^>]*>[\s\S]*?<\/section>/giu)]
+    .filter(([section]) => attributeValue(section.match(/^<section\b[^>]*>/iu)?.[0] ?? '', 'aria-labelledby') === 'activity-heading');
+  if (sections.length !== 1) return null;
+  const section = sections[0][0];
+  const entries = [];
+  for (const time of section.matchAll(/<time\b[^>]*>[\s\S]*?<\/time>/giu)) {
+    const remainder = section.slice(time.index + time[0].length);
+    const listBoundary = remainder.search(/<time\b|<\/ul>/iu);
+    const item = remainder.slice(0, listBoundary < 0 ? remainder.length : listBoundary);
+    const link = item.match(/<a\b[^>]*>/iu)?.[0] ?? '';
+    entries.push({date: attributeValue(time[0].match(/^<time\b[^>]*>/iu)?.[0] ?? '', 'dateTime'), href: attributeValue(link, 'href')});
+  }
+  return entries;
+}
+
+export function activityYearSectionsFromHtml(html) {
+  return [...html.matchAll(/<section\b[^>]*>[\s\S]*?<\/section>/giu)].flatMap(([section]) => {
+    const openingTag = section.match(/^<section\b[^>]*>/iu)?.[0] ?? '';
+    const id = attributeValue(openingTag, 'aria-labelledby')?.match(/^activity-log-(\d{4})$/u)?.[1];
+    return id ? [{year: id, html: section}] : [];
+  });
+}
+
+export function hrefLinkCount(html, href) {
+  return [...html.matchAll(/<a\b[^>]*>/giu)].filter(([link]) => attributeValue(link, 'href') === href).length;
 }
