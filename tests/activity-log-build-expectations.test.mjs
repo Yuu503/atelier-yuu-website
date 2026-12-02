@@ -20,9 +20,9 @@ async function withActivityFiles(files, callback) {
 }
 
 function month(year, month, days) {
-  return `---\ntitle: ${year}年${Number(month)}月\n---\n\n${days.map((day) =>
-    `## ${Number(month)}月${Number(day)}日 {/* #${year}-${month}-${day} */}\n- 記録 ${year}-${month}-${day}`,
-  ).join('\n\n')}\n`;
+  const headers = ['---', 'title: ' + year + '年' + Number(month) + '月', '---', ''];
+  const entries = days.map((day) => '## ' + Number(month) + '月' + Number(day) + '日 {/* #' + year + '-' + month + '-' + day + ' */}\n- 記録 ' + year + '-' + month + '-' + day);
+  return headers.join('\n') + '\n' + entries.join('\n\n') + '\n';
 }
 
 test('recent-link expectations allow zero, one, or fewer than the display limit', async () => {
@@ -69,12 +69,9 @@ test('12/2 candidate from Issue #56 moves 11/29 outside the latest three days', 
 });
 
 test('Recent Activity extraction ignores links outside the section and the section CTA', () => {
-  const html = `
-    <a href="/docs/activity-log/1999/1999-01#1999-01-01">elsewhere</a>
-    <section aria-labelledby="activity-heading">
-      <ul><li><time dateTime="2026-12-02">02/12/2026</time><a href="/docs/activity-log/2026/2026-12#2026-12-02">entry</a></li></ul>
-      <a href="/docs/activity-log">Activity Log を見る</a>
-    </section>`;
+  const html = '<a href="/docs/activity-log/1999/1999-01#1999-01-01">elsewhere</a>' +
+    '<section aria-labelledby="activity-heading"><ul><li><time dateTime="2026-12-02">02/12/2026</time><a href="/docs/activity-log/2026/2026-12#2026-12-02">entry</a></li></ul>' +
+    '<a href="/docs/activity-log">Activity Log を見る</a></section>';
   assert.deepEqual(recentActivityLinksFromHtml(html), [
     {date: '2026-12-02', href: '/docs/activity-log/2026/2026-12#2026-12-02'},
   ]);
@@ -101,4 +98,11 @@ test('HTML link checks accept minified unquoted attributes and omitted list-item
     {year: '2026', html: '<section aria-labelledby=activity-log-2026><ul><li><a href=/docs/activity-log/2026/2026-12>month</ul></section>'},
   ]);
   assert.equal(hrefLinkCount(html, '/docs/activity-log/2026/2026-12#2026-12-02'), 1);
+});
+
+test('Recent Activity rejects entries without date or link attributes', () => {
+  const missingDate = '<section aria-labelledby=activity-heading><ul><li><time>02/12/2026</time><a href=/docs/activity-log/2026/2026-12#2026-12-02>entry</a></ul></section>';
+  const missingHref = '<section aria-labelledby=activity-heading><ul><li><time datetime=2026-12-02>02/12/2026</time><a>entry</a></ul></section>';
+  assert.equal(recentActivityLinksFromHtml(missingDate), null);
+  assert.equal(recentActivityLinksFromHtml(missingHref), null);
 });
