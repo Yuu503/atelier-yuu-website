@@ -38,3 +38,19 @@ test('branch lookup returns null without requesting an unrelated pull', async ()
   assert.equal(calls.length, 1);
 });
 
+test('closed unmerged pull is not mistaken for merged during recovery', async () => {
+  const listedPull = {
+    number: 60,
+    state: 'closed',
+    merged_at: null,
+    merge_commit_sha: null,
+    head: {ref: 'automation/activity-log-issue-56'},
+    base: {ref: 'main'},
+  };
+  const result = await pullRequestForBranch('automation/activity-log-issue-56', async (url) => ({
+    data: url.includes('/pulls?') ? [listedPull] : {...listedPull, merged: false},
+  }));
+
+  assert.equal(result.merged, false);
+  assert.equal(result.merge_commit_sha, null);
+});
