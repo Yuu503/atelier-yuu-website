@@ -3,6 +3,7 @@ import {access, readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {activityLogMonthBuildRoute, loadActivityLog} from './activity-log-data.mjs';
+import {activityYearSectionsFromHtml, expectedRecentActivityLinks, hrefLinkCount, recentActivityLinksFromHtml} from './activity-log-build-expectations.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const build = path.join(root, 'build');
@@ -15,8 +16,7 @@ const publicRoutes = [
   'docs/methodology/case-studies/activity-log-automation/index.html',
   'docs/methodology/case-studies/activity-log-automation-details/index.html', 'docs/research/index.html',
   'docs/task-management-validation/index.html', 'docs/environment/index.html',
-  'docs/activity-log/index.html', 'docs/activity-log/2026/2026-10/index.html',
-  'docs/activity-log/2026/2026-11/index.html', 'docs/contact/index.html',
+  'docs/activity-log/index.html', 'docs/contact/index.html',
   'docs/privacy-policy/index.html', 'docs/cookie-policy/index.html',
   'docs/terms-of-use/index.html', 'docs/copyright-license/index.html', 'docs/site-policy/index.html',
   'docs/website/index.html', 'docs/legal/index.html',
@@ -108,10 +108,29 @@ const november = await readFile(path.join(build, 'docs/activity-log/2026/2026-11
 assert.ok(november.includes('id=2026-11-29') || november.includes('id="2026-11-29"'), '代表日付アンカーが維持されていません');
 
 const activityIndex = await readFile(path.join(build, 'docs/activity-log/index.html'), 'utf8');
-assert.match(activityIndex, /2026-10/u, 'Activity Log の10月リンクが表示されていません');
-assert.match(activityIndex, /2026-11/u, 'Activity Log の11月リンクが表示されていません');
+const activityMonths = activityLog.monthFiles.map((file) => {
+  const relative = path.relative(path.join(root, 'content', 'activity-log'), file).replaceAll(path.sep, '/');
+  const [, year, month] = relative.match(/^(\d{4})\/\d{4}-(\d{2})\.md$/u) ?? [];
+  return `/docs/activity-log/${year}/${year}-${month}`;
+});
+const activityYearSections = activityYearSectionsFromHtml(activityIndex);
+const activitySidebarStart = activityIndex.indexOf('<aside class="theme-doc-sidebar-container');
+const activitySidebarEnd = activityIndex.indexOf('</aside>', activitySidebarStart);
+assert.ok(activitySidebarStart >= 0 && activitySidebarEnd > activitySidebarStart,
+  'Activity Log のサイドバーが生成されていません');
+const activitySidebar = activityIndex.slice(activitySidebarStart, activitySidebarEnd);
+for (const href of activityMonths) {
+  const year = href.match(/\/docs\/activity-log\/(\d{4})\//u)?.[1];
+  const yearSection = activityYearSections.find((section) => section.year === year);
+  assert.ok(yearSection, `Activity Log の月一覧に年セクションがありません: ${year}`);
+  assert.equal(hrefLinkCount(yearSection.html, href), 1, `Activity Log の月一覧にリンクがありません: ${href}`);
+  assert.ok(hrefLinkCount(activitySidebar, href) >= 1, `Activity Log のサイドバーにリンクがありません: ${href}`);
+}
 
 const home = await readFile(path.join(build, 'index.html'), 'utf8');
-assert.ok(home.includes('/docs/activity-log/2026/2026-11#2026-11-29'), 'Recent Activityの月・日リンクが生成されていません');
+const expectedRecentLinks = await expectedRecentActivityLinks(path.join(root, 'content', 'activity-log'), 3);
+const actualRecentLinks = recentActivityLinksFromHtml(home);
+assert.deepEqual(actualRecentLinks, expectedRecentLinks,
+  'Recent Activityの表示件数、順序、日付、月次URLまたはアンカーが正本と一致しません');
 
 console.log('カテゴリURLとページ一覧、Activity Log の旧URL・月次URL・日付アンカー、内部運用文書の非公開を確認しました。');
