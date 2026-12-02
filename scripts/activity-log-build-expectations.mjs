@@ -46,15 +46,15 @@ export function recentActivityLinksFromHtml(html) {
     .filter(([section]) => attributeValue(section.match(/^<section\b[^>]*>/iu)?.[0] ?? '', 'aria-labelledby') === 'activity-heading');
   if (sections.length !== 1) return null;
   const section = sections[0][0];
-  const lists = [...section.matchAll(/<ul\\b[^>]*>([\\s\\S]*?)<\\/ul>/giu)];
+  const lists = [...section.matchAll(/<ul\b[^>]*>([\s\S]*?)<\/ul>/giu)];
   if (lists.length === 0) return [];
   if (lists.length !== 1) return null;
   const list = lists[0][1];
-  const times = [...list.matchAll(/<time\\b[^>]*>[\\s\\S]*?<\\/time>/giu)];
-  const links = [...list.matchAll(/<a\\b[^>]*>/giu)];
+  const times = [...list.matchAll(/<time\b[^>]*>[\s\S]*?<\/time>/giu)];
+  const links = [...list.matchAll(/<a\b[^>]*>/giu)];
   if (times.length !== links.length) return null;
   return times.map((time, index) => ({
-    date: attributeValue(time[0].match(/^<time\\b[^>]*>/iu)?.[0] ?? '', 'dateTime'),
+    date: attributeValue(time[0].match(/^<time\b[^>]*>/iu)?.[0] ?? '', 'dateTime'),
     href: attributeValue(links[index][0], 'href'),
   }));
 }
