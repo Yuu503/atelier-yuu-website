@@ -53,4 +53,5 @@ test('closed unmerged pull is not mistaken for merged during recovery', async ()
 
   assert.equal(result.merged, false);
   assert.equal(result.merge_commit_sha, null);
+  assert.equal(result.state, 'closed');
 });
