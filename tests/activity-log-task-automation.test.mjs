@@ -80,3 +80,13 @@ test('月次状態取得は同じ固定 revision を使い、親一覧の不完�
   assert.match(source, /resolveActivityLogMonth\(date, \{readFile, listDirectory\}\)/u);
 });
 
+
+
+test('既存PR更新は追従前後に正本差分を検証する', async () => {
+  const source = await readFile(new URL('../scripts/activity-log-task-automation.mjs', import.meta.url), 'utf8');
+  const createOrReuse = source.slice(source.indexOf('async function createOrReusePullRequest'));
+  const before = createOrReuse.indexOf('await assertPullRequestMatchesTask(pull, task, expectedFiles)');
+  const update = createOrReuse.indexOf('pull = await updateExistingPullRequest(pull, baseHead)');
+  const after = createOrReuse.indexOf('await assertPullRequestMatchesTask(pull, task, expectedFiles)', before + 1);
+  assert.ok(before >= 0 && update > before && after > update);
+});
