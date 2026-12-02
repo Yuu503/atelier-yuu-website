@@ -180,9 +180,13 @@ function gitWithToken(args) {
   git(['-c', `http.https://github.com/.extraheader=${extraHeader}`, ...args]);
 }
 
-async function pullRequestForBranch(branch) {
-  const {data} = await request(`/repos/${repo}/pulls?state=all&head=${owner}:${branch}&base=main&per_page=100`);
-  return data.find((pull) => pull.head.ref === branch) ?? null;
+export async function pullRequestForBranch(branch, requestFn = request) {
+  const {data} = await requestFn(`/repos/${repo}/pulls?state=all&head=${owner}:${branch}&base=main&per_page=100`);
+  const listedPull = data.find((pull) => pull.head.ref === branch) ?? null;
+  if (!listedPull) return null;
+  // The list endpoint omits `merged`; fetch the individual PR before making
+  // recovery decisions that depend on its merge state and merge commit SHA.
+  return (await requestFn(`/repos/${repo}/pulls/${listedPull.number}`)).data;
 }
 
 export function assertMonthContentMatchesTask(content, task) {
@@ -520,4 +524,5 @@ if (process.env.GITHUB_ACTIONS === 'true' && invokedPath === fileURLToPath(impor
     process.exitCode = 1;
   });
 }
+
 
