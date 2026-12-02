@@ -18,8 +18,8 @@ function isValidDate(date) {
     && value.getUTCDate() === day;
 }
 
-function parseMonth(file, content, errors) {
-  const relativePath = path.relative(activityLogDirectory, file).replaceAll(path.sep, '/');
+function parseMonth(file, content, errors, directory) {
+  const relativePath = path.relative(directory, file).replaceAll(path.sep, '/');
   const match = relativePath.match(/^(\d{4})\/(\d{4})-(\d{2})\.md$/);
   if (!match) {
     errors.push(`${relativePath}: YYYY/YYYY-MM.md の配置にしてください`);
@@ -122,13 +122,13 @@ function parseMonth(file, content, errors) {
   return records;
 }
 
-export async function loadActivityLog() {
+export async function loadActivityLog({directory = activityLogDirectory} = {}) {
   const errors = [];
   const records = [];
   const monthFiles = [];
   let yearDirectories;
   try {
-    yearDirectories = await readdir(activityLogDirectory, {withFileTypes: true});
+    yearDirectories = await readdir(directory, {withFileTypes: true});
   } catch (error) {
     return {errors: [`content/activity-log を読み込めません: ${error.message}`], records, monthFiles};
   }
@@ -139,16 +139,16 @@ export async function loadActivityLog() {
       errors.push(`${yearDirectory.name}: 4桁の年フォルダーにしてください`);
       continue;
     }
-    const yearPath = path.join(activityLogDirectory, yearDirectory.name);
+    const yearPath = path.join(directory, yearDirectory.name);
     for (const entry of await readdir(yearPath, {withFileTypes: true})) {
       if (entry.name === '_category_.json' && entry.isFile()) continue;
       if (!entry.isFile() || !/^\d{4}-\d{2}\.md$/.test(entry.name)) {
-        errors.push(`${path.relative(activityLogDirectory, path.join(yearPath, entry.name))}: YYYY-MM.md または _category_.json にしてください`);
+        errors.push(`${path.relative(directory, path.join(yearPath, entry.name))}: YYYY-MM.md または _category_.json にしてください`);
         continue;
       }
       const file = path.join(yearPath, entry.name);
       monthFiles.push(file);
-      records.push(...parseMonth(file, await readFile(file, 'utf8'), errors));
+      records.push(...parseMonth(file, await readFile(file, 'utf8'), errors, directory));
     }
   }
 
