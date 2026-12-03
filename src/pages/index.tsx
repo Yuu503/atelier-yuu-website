@@ -48,11 +48,15 @@ export default function Home(): ReactNode {
     <Layout title="Home" description="技術や考え方を探求し、日々の実践を通じて得た知識と経験を共有します。">
       <header className={styles.hero}>
         <div className={`container ${styles.heroInner}`}>
-          <div className={styles.brandCard} aria-label="Atelier Yuu、atelier-yuu.dev">
-            <p className={styles.brandName}>Atelier Yuu</p>
-            <span className={styles.brandTagline}>FOR A BETTER FUTURE.</span>
-            <span>atelier-yuu.dev</span>
-          </div>
+          <img
+            className={styles.brandCard}
+            src="/img/brand-card/atelier-yuu-card.webp"
+            alt="Atelier Yuu — FOR A BETTER FUTURE. atelier-yuu.dev"
+            width={1100}
+            height={560}
+            loading="eager"
+            fetchPriority="high"
+          />
           <div className={styles.heroCopy}>
             <p className={styles.eyebrow}>FOR A BETTER FUTURE.</p>
             <Heading as="h1">より良い方法を探し、実践する。</Heading>
