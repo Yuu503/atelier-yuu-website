@@ -100,4 +100,3 @@ C# / .NET を中心としたソフトウェア開発を経験し、現在は技�
 - [Activity Log](/docs/activity-log)
 - [このサイトのソースコード](https://github.com/Yuu503/atelier-yuu-website)
 
-
